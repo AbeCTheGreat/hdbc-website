@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fan Art Wall - HDBOC Paper Products</title>
+  <!-- The little picture on the browser tab -->
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <!-- Dark mode (and its button) -->
+  <script src="site.js"></script>
+</head>
+
+<body>
+
+  <!-- TOP BAR -->
+  <header>
+    <!-- Our comic-strip logo. Clicking it goes back to the homepage. -->
+    <a class="logo" href="index.html"><img src="logo.png" alt="HDBOC"></a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#products">Products</a>
+      <a href="index.html#deals">Deals</a>
+      <a href="characters.html">Characters</a>
+      <a href="game.html">Game</a>
+      <a href="index.html#about">About</a>
+      <a href="order.html">Order</a>
+    </nav>
+  </header>
+
+  <!-- FAN ART WALL: drawings of the HDBOC characters, made by fans -->
+  <section>
+    <h2>🖼️ Fan Art Wall</h2>
+    <p class="peek-intro">Drawings of the HDBOC characters, made by our fans!
+       Want yours on the wall? Draw your favorite character and give it to HDBOC.</p>
+
+    <!-- The script below hangs up the art -->
+    <div class="art-wall" id="art-wall"></div>
+
+    <!-- Shows up when there's no art yet -->
+    <div class="art-empty" id="art-empty" hidden>
+      <p class="art-empty-frame" aria-hidden="true">🖍️</p>
+      <h3>The wall is empty... for now!</h3>
+      <p>Be the FIRST fan art on the wall! Draw Pooant, Biscuit, Battle Bot, or anyone from the
+         <a href="characters.html">Characters page</a>.</p>
+    </div>
+
+    <!-- DRAWING TIPS -->
+    <div class="art-tips">
+      <h3>✏️ Fan art rules</h3>
+      <ul>
+        <li>Draw any HDBOC character (or make up a new one!)</li>
+        <li>Color it in. The brighter the better!</li>
+        <li>Sign it with your <strong>first initial only</strong>, like "by J." (no full names, to keep you safe)</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- BOTTOM BAR -->
+  <footer>
+    <p class="footer-links"><a href="news.html">News</a> · <a href="faq.html">FAQ</a> · <a href="tips.html">Flying Tips</a> · <a href="arcade.html">Arcade</a> · <a href="comic-maker.html">Comic Maker</a></p>
+    &copy; 2026 HDBOC Paper Products
+  </footer>
+
+  <script>
+    // ===== THE ART =====
+    // To add a drawing:
+    //   1. Take a photo of it and save it in the website folder (like fan-art-1.jpg)
+    //   2. Add a line below, like this:
+    //      { img: "fan-art-1.jpg", title: "Pooant to the rescue!", by: "J." },
+    // by = first initial ONLY (never a full name!)
+    const ART = [
+    ];
+
+    // ----- You don't need to change anything below this line -----
+    const wall = document.getElementById("art-wall");
+    if (ART.length === 0) document.getElementById("art-empty").hidden = false;
+    ART.forEach(function (a, i) {
+      const frame = document.createElement("figure");
+      frame.className = "art-frame";
+      frame.style.setProperty("--tilt", ((i % 3) - 1) * 1.5 + "deg");   // hang them a little crooked, like a real wall
+      const img = document.createElement("img");
+      img.src = a.img;
+      img.alt = a.title + (a.by ? " (by " + a.by + ")" : "");
+      img.loading = "lazy";
+      const cap = document.createElement("figcaption");
+      const t = document.createElement("strong");
+      t.textContent = a.title;
+      cap.appendChild(t);
+      if (a.by) cap.appendChild(document.createTextNode(" by " + a.by));
+      frame.append(img, cap);
+      wall.appendChild(frame);
+    });
+  </script>
+</body>
+</html>

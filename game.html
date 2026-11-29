@@ -109,6 +109,7 @@
       <button type="button" class="mode-choice" data-mode="rush" role="radio">👾 Boss Rush</button>
       <button type="button" class="mode-choice" data-mode="story" role="radio">📖 Story</button>
       <button type="button" class="mode-choice" data-mode="race" role="radio">🏁 Race</button>
+      <button type="button" class="mode-choice" data-mode="endless" role="radio">♾️ Endless</button>
     </div>
     <!-- STORY LEVELS: only shows up in Story mode. The script adds the buttons. -->
     <div class="story-levels" id="story-levels" hidden></div>
@@ -155,6 +156,7 @@
       🔥 Think you can reach <strong>150</strong>? Someone's waiting for you there...<br>
       🤫 And if you make it to <strong>200</strong>... you'll find a secret.<br>
       👾 <strong>Boss Rush:</strong> no stacks, just bosses, one after another. Each round gets faster!<br>
+      ♾️ <strong>Endless:</strong> random bosses that never stop, and each one is harder. You get 3 ❤️ hearts, plus 1 more every 3 bosses!<br>
       ❄️ <strong>Winter special:</strong> snow, ⛄ snowball shields, a giant snowman at 75 points, and a sneaky gift thief at 125!<br>
       🌀 Keep your eyes open after 30 points... a secret portal might show up! There are <strong>two</strong> secret worlds to find.<br>
       🏁 <strong>Race:</strong> beat Barry, Gus, and Antis to the finish line. Grab coins for a speed boost!<br>
@@ -190,6 +192,11 @@
       <div class="shop-items" id="pet-items"></div>
       <h4 class="upgrades-title">⬆️ Upgrades</h4>
       <div class="shop-items upgrades" id="upgrade-items"></div>
+
+      <!-- LOADOUTS: save your skin, hat, trail and buddy together, then switch with one click -->
+      <h4 class="upgrades-title">🛠️ My Loadouts</h4>
+      <p class="pets-about">Save your favorite combo of skin, hat, trail and buddy. Switch between them with one click!</p>
+      <div class="loadouts" id="loadouts"></div>
     </div>
 
     <!-- TROPHY SHELF: the script below fills this in with your badges -->
@@ -318,6 +325,7 @@
     let snowman, snowballs, snowDone;   // the winter boss (at 75 points)
     let shield = false, safeTimer = 0;  // the snowball shield power-up
     let rushRound = 1, rushStep = 0, rushWait = 0;   // Boss Rush mode
+    let hearts = 3, endlessBeaten = 0, endlessLast = "";   // Endless mode: 3 hearts, bosses forever
     let boostTimer = 0, boostCool = 0, lastFlap = -99, boostsThisGame = 0;   // the Turbo Dart's boost
     let bandit = null, banditDone = false, banditCaught = false, ammo = [], throws = [];   // Bandit the gift thief (winter)
     let fireworks = [];   // New Year fireworks
@@ -862,6 +870,80 @@
         (item.type === "buddy" ? petBox : box).appendChild(card);
       });
       showUpgrades();
+      showLoadouts();
+    }
+
+    // ----- LOADOUTS -----
+    // 3 slots. Each one remembers a skin, hat, trail and buddy.
+    let loadouts = [null, null, null];
+    try { loadouts = JSON.parse(localStorage.getItem("hdboc-loadouts")) || loadouts; } catch (e) {}
+    function itemIcon(id) {
+      const item = SHOP.find(function (x) { return x.id === id; });
+      return item ? item.icon : "";
+    }
+    function showLoadouts() {
+      const box = document.getElementById("loadouts");
+      box.innerHTML = "";
+      loadouts.forEach(function (lo, i) {
+        const card = document.createElement("div");
+        const on = lo && lo.skin === skin && lo.hat === hat && lo.trail === trailId && lo.buddy === buddy;
+        card.className = "loadout" + (on ? " wearing" : "");
+        const name = document.createElement("input");
+        name.type = "text";
+        name.maxLength = 16;
+        name.value = lo ? lo.name : "Loadout " + (i + 1);
+        name.setAttribute("aria-label", "Name of loadout " + (i + 1));
+        name.addEventListener("change", function () {
+          if (!loadouts[i]) return;
+          loadouts[i].name = name.value.trim() || "Loadout " + (i + 1);
+          saveLoadouts();
+        });
+        const what = document.createElement("p");
+        what.className = "loadout-what";
+        if (lo) {
+          const k = SKINS.find(function (s) { return s.id === lo.skin; });
+          what.textContent = "🎨 " + (k ? k.name : "Classic") + "  " +
+            (lo.hat !== "none" ? itemIcon(lo.hat) : "") + (lo.trail !== "none" ? itemIcon(lo.trail) : "") +
+            (lo.buddy !== "none" ? itemIcon(lo.buddy) : "");
+        } else {
+          what.textContent = "Empty";
+        }
+        const save = document.createElement("button");
+        save.type = "button";
+        save.textContent = "💾 Save";
+        save.addEventListener("click", function () {
+          if (state === "playing" || state === "paused") return;
+          loadouts[i] = { name: name.value.trim() || "Loadout " + (i + 1), skin: skin, hat: hat, trail: trailId, buddy: buddy };
+          saveLoadouts();
+          play("coin");
+          showLoadouts();
+        });
+        const use = document.createElement("button");
+        use.type = "button";
+        use.textContent = on ? "✓ Using" : "Use";
+        use.disabled = !lo || on;
+        use.addEventListener("click", function () {
+          if (state === "playing" || state === "paused") return;
+          // Only put on things you still have
+          const k = SKINS.find(function (s) { return s.id === lo.skin; });
+          if (k && isSkinUnlocked(k)) { skin = lo.skin; try { localStorage.setItem("hdboc-skin", skin); } catch (e) {} }
+          hat = lo.hat === "none" || owned[lo.hat] ? lo.hat : "none";
+          trailId = lo.trail === "none" || owned[lo.trail] ? lo.trail : "none";
+          buddy = lo.buddy === "none" || owned[lo.buddy] ? lo.buddy : "none";
+          play("buy");
+          saveShop();
+          showShop();
+          showSkins();
+        });
+        const buttons = document.createElement("div");
+        buttons.className = "loadout-buttons";
+        buttons.append(use, save);
+        card.append(name, what, buttons);
+        box.appendChild(card);
+      });
+    }
+    function saveLoadouts() {
+      try { localStorage.setItem("hdboc-loadouts", JSON.stringify(loadouts)); } catch (e) {}
     }
 
     // ----- PLANE SKINS -----
@@ -941,7 +1023,7 @@
           skin = k.id;
           try { localStorage.setItem("hdboc-skin", skin); } catch (e) {}
           showSkins();
-          showShop();
+          showShop();   // (this also updates the loadouts)
         });
         picker.appendChild(b);
       });
@@ -1086,6 +1168,11 @@
     let fightStart = 0, wasFight = false;   // when the boss fight started
     function beat(name) {   // call this when you beat a boss
       stats.bosses[name] = (stats.bosses[name] || 0) + 1;
+      if (mode === "endless") {
+        endlessBeaten++;
+        toasts.push({ text: "♾️ Boss #" + endlessBeaten + " beaten!", t: 130 });
+        if (endlessBeaten % 3 === 0 && hearts < 5) { hearts++; toasts.push({ text: "❤️ +1 heart!", t: 130 }); }
+      }
       // Your fastest win (it shows in the Boss Trophy Room)
       const secs = Math.round((frame - fightStart) / 6) / 10;
       stats.fastest = stats.fastest || {};
@@ -1346,11 +1433,14 @@
       rushRound = 1;
       rushStep = 0;
       rushWait = 100;
-      if (mode === "rush") {
-        // Boss Rush: the bosses come by themselves, not at 50/75/100/150 points
+      if (mode === "rush" || mode === "endless") {
+        // Boss Rush and Endless: the bosses come by themselves, not at 50/75/100/150 points
         bossDone = true; copsDone = true; antisDone = true; snowDone = true;
         ghostData = null;   // no ghost in Boss Rush
       }
+      hearts = 3;
+      endlessBeaten = 0;
+      endlessLast = "";
       raceDist = 0;
       raceSpin = 0;
       racePlace = 0;
@@ -1698,7 +1788,7 @@
 
       // The spawn clock ticks slower during slow-mo, so stacks stay evenly spaced
       const storyBossTime = mode === "story" && storyPhase !== "goal";
-      if (!boss && !cops && !antis && !snowman && !villain && !shark && !erupt && !bandit && mode !== "rush" && !storyBossTime) spawnClock += slow;   // nothing new spawns during a boss fight (or in Boss Rush)
+      if (!boss && !cops && !antis && !snowman && !villain && !shark && !erupt && !bandit && mode !== "rush" && mode !== "endless" && !storyBossTime) spawnClock += slow;   // nothing new spawns during a boss fight (or in Boss Rush)
       if (spawnClock >= SPAWN_EVERY) {
         spawnClock -= SPAWN_EVERY;
         addStack();
@@ -1838,6 +1928,23 @@
           }
           const next = list[rushStep];
           rushStep++;
+          rushWait = 90;
+          if (next === "biscuit") startBiscuit();
+          else if (next === "snowman") startSnowman();
+          else if (next === "cops") startCops();
+          else if (next === "antis") startAntis();
+          else startVillain(next);
+        }
+      }
+
+      // ----- ENDLESS: a random boss, again and again, forever. Each one is a little harder! -----
+      if (mode === "endless" && !boss && !cops && !antis && !snowman && !villain) {
+        rushWait--;
+        if (rushWait <= 0) {
+          const list = (WINTER ? ["biscuit", "snowman", "cops", "antis", "blackout", "vonbolt", "bot"] : ["biscuit", "cops", "antis", "blackout", "vonbolt", "bot"])
+            .filter(function (b) { return b !== endlessLast; });   // never the same boss twice in a row
+          const next = list[Math.floor(Math.random() * list.length)];
+          endlessLast = next;
           rushWait = 90;
           if (next === "biscuit") startBiscuit();
           else if (next === "snowman") startSnowman();
@@ -2419,6 +2526,14 @@
         pops.push({ x: plane.x, y: plane.y - 20, t: 50, text: "SPIN OUT!" });
         if (plane.y > GROUND - 12) { plane.y = GROUND - 12; plane.vy = -5; }
         if (plane.y < 12) { plane.y = 12; plane.vy = 2; }
+      } else if (hit && mode === "endless" && hearts > 1) {
+        // OUCH! In Endless mode you lose a heart instead of crashing
+        hearts--;
+        safeTimer = 120;
+        play("splat");
+        pops.push({ x: plane.x, y: plane.y - 20, t: 60, text: "💔 OUCH! " + hearts + " left" });
+        if (plane.y > GROUND - 12) { plane.y = GROUND - 12; plane.vy = -5; }
+        if (plane.y < 12) { plane.y = 12; plane.vy = 2; }
       } else if (hit && shield) {
         // SPLAT! The snowball shield saves you once
         shield = false;
@@ -2434,6 +2549,7 @@
 
     // How much faster things get in Boss Rush (round 1 = normal speed)
     function hard() {
+      if (mode === "endless") return Math.min(2.5, 1 + endlessBeaten * 0.08);   // a bit harder after every boss
       return mode === "rush" ? 1 + (rushRound - 1) * 0.25 : 1;
     }
 
@@ -2733,10 +2849,12 @@
     let mode = "normal";
     try {
       const savedMode = localStorage.getItem("hdboc-mode");
-      if (savedMode === "rush" || savedMode === "story" || savedMode === "race") mode = savedMode;
+      if (savedMode === "rush" || savedMode === "story" || savedMode === "race" || savedMode === "endless") mode = savedMode;
     } catch (e) {}
     let rushBest = 0;
     try { rushBest = Number(localStorage.getItem("hdboc-rush-best")) || 0; } catch (e) {}
+    let endlessBest = 0;   // the most bosses you beat in one Endless game
+    try { endlessBest = Number(localStorage.getItem("hdboc-endless-best")) || 0; } catch (e) {}
     const modeButtons = document.querySelectorAll(".mode-choice");
     function showMode() {
       modeButtons.forEach(function (b) {
@@ -2799,6 +2917,11 @@
         if (score > rushBest) {
           rushBest = score;
           try { localStorage.setItem("hdboc-rush-best", String(rushBest)); } catch (e) {}
+        }
+      } else if (mode === "endless") {
+        if (endlessBeaten > endlessBest) {
+          endlessBest = endlessBeaten;
+          try { localStorage.setItem("hdboc-endless-best", String(endlessBest)); } catch (e) {}
         }
       } else if (mode === "normal" && score > best()) {
         bests[chosen] = score;
@@ -4287,6 +4410,7 @@
         if (pooTimer > 0) active.push("💩 " + Math.ceil(pooTimer / 60));
         if (P().turbo) active.push(boostTimer > 0 ? "🚀 TURBO x2!" : boostCool > 0 ? "🚀 " + Math.ceil(boostCool / 60) : "🚀 Ready! Tap twice");
         if (mode === "rush") comicText("👾 ROUND " + rushRound, W / 2, 105, 20, "#ff9ecf");
+        if (mode === "endless") comicText("❤️".repeat(hearts) + "   ♾️ Bosses: " + endlessBeaten, W / 2, 105, 20, "#ff9ecf");
         if (mode === "race" && raceSpin > 0) comicText("💫 SPIN OUT!", W / 2, 180, 22, "#ff9ecf");
         if (mode === "story") {
           const g = STORY[storyLevel].goal;
@@ -4310,6 +4434,9 @@
         if (mode === "rush") {
           comicText("BOSS RUSH", W / 2, 150, 52, "#ff9ecf");
           comicText("Bosses. Nonstop.", W / 2, 200, 30, "#ffffff");
+        } else if (mode === "endless") {
+          comicText("ENDLESS", W / 2, 150, 54, "#ff9ecf");
+          comicText("Bosses forever. 3 hearts.", W / 2, 200, 28, "#ffffff");
         } else if (mode === "race") {
           comicText("RACE!", W / 2, 150, 56, "#f2c230");
           comicText("First to the flag wins!", W / 2, 200, 28, "#ffffff");
@@ -4326,6 +4453,7 @@
         comicText("Tap or press Space", W / 2, 430, 24, "#ffffff");
         if (mode === "story") comicText(storyUnlocked > STORY.length ? "🏆 You beat Story Mode!" : "Levels beaten: " + (storyUnlocked - 1) + " of " + STORY.length, W / 2, 470, 22, "#f2c230");
         else if (mode === "race") comicText("🏆 Races won: " + races.wins + "   🪙 Coins = speed boost!", W / 2, 470, 18, "#f2c230");
+        else if (mode === "endless") comicText("Most bosses beaten: " + endlessBest, W / 2, 470, 22, "#f2c230");
         else comicText(mode === "rush" ? "Best Boss Rush: " + rushBest : "Best: " + best(), W / 2, 470, 22, "#f2c230");
         const next = nextLocked();
         if (next) comicText("Score 10 to unlock " + next.name + "!", W / 2, 510, 18, "#ffffff");
@@ -4344,6 +4472,7 @@
         comicText("Score: " + score, W / 2, 270, 32, "#ffffff");
         if (mode === "story") comicText(STORY[storyLevel].title, W / 2, 310, 22, "#f2c230");
         else if (mode === "rush") comicText("Round " + rushRound + " · Best Boss Rush: " + rushBest, W / 2, 310, 22, "#f2c230");
+        else if (mode === "endless") comicText("♾️ Bosses beaten: " + endlessBeaten + " · Most: " + endlessBest, W / 2, 310, 22, "#f2c230");
         else comicText("Best with " + P().name + ": " + best(), W / 2, 310, 22, "#f2c230");
         if (frame > 30) comicText("Tap to play again", W / 2, 400, 24, "#ffffff");
         if (unlockedName && score >= 10) comicText("You unlocked " + unlockedName + "!", W / 2, 450, 22, "#f2c230");
