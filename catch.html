@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catch the Poo - HDBOC Paper Products</title>
+  <!-- The little picture on the browser tab -->
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <!-- Dark mode (and its button) -->
+  <script src="site.js"></script>
+</head>
+
+<body>
+
+  <!-- TOP BAR -->
+  <header>
+    <!-- Our comic-strip logo. Clicking it goes back to the homepage. -->
+    <a class="logo" href="index.html"><img src="logo.png" alt="HDBOC"></a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#products">Products</a>
+      <a href="index.html#deals">Deals</a>
+      <a href="characters.html">Characters</a>
+      <a href="game.html">Game</a>
+      <a href="index.html#about">About</a>
+      <a href="order.html">Order</a>
+    </nav>
+  </header>
+
+  <!-- CATCH THE POO: a mini-game starring Pooant -->
+  <section>
+    <a class="back" href="arcade.html">&larr; Back to the Arcade</a>
+    <h2>💩 Catch the Poo!</h2>
+    <p class="peek-intro">Help Pooant fill up his Poo Blaster! Catch the falling poos, but DODGE Battle Bot's drills.
+       Move with the ⬅️ ➡️ arrow keys, the mouse, or your finger.</p>
+
+    <canvas id="catch" width="400" height="560" aria-label="Catch the Poo game"></canvas>
+    <p class="game-help">💩 Poo = 1 point &nbsp; ✨ Golden poo = 5 points &nbsp; 🔩 Drill = lose a ❤️<br>
+      Every 10 points = 1 coin 🪙 for the Coin Shop in the airplane game!</p>
+  </section>
+
+  <!-- BOTTOM BAR -->
+  <footer>
+    <p class="footer-links"><a href="news.html">News</a> · <a href="faq.html">FAQ</a> · <a href="tips.html">Flying Tips</a> · <a href="arcade.html">Arcade</a> · <a href="comic-maker.html">Comic Maker</a></p>
+    &copy; 2026 HDBOC Paper Products
+  </footer>
+
+  <script>
+    const canvas = document.getElementById("catch");
+    const ctx = canvas.getContext("2d");
+    const W = canvas.width, H = canvas.height, FLOOR = H - 30;
+
+    // Pooant's picture (from our characters picture)
+    const PIC = new Image();
+    PIC.src = "new-characters.png";
+    const POOANT = { x: 20, y: 485, w: 320, h: 400 };
+
+    let state = "start";   // start, playing, or over
+    let ant, things, score, lives, frame, spawnClock, pops, keys = {}, pointerX = null, coinsWon = 0;
+    let best = 0;
+    try { best = Number(localStorage.getItem("hdboc-catch-best")) || 0; } catch (e) {}
+
+    function reset() {
+      ant = { x: W / 2, w: 70 };
+      things = [];   // falling poos and drills
+      pops = [];
+      score = 0;
+      lives = 3;
+      frame = 0;
+      spawnClock = 0;
+      coinsWon = 0;
+    }
+    reset();
+
+    // How fast things fall: faster as your score goes up
+    function fallSpeed() { return 2.2 + Math.min(4, score / 25); }
+
+    function spawn() {
+      const r = Math.random();
+      const drillChance = Math.min(0.4, 0.15 + score / 200);
+      const kind = r < drillChance ? "drill" : r < drillChance + 0.07 ? "gold" : "poo";
+      things.push({ kind: kind, x: 24 + Math.random() * (W - 48), y: -20, vy: fallSpeed() * (0.8 + Math.random() * 0.4), spin: 0 });
+    }
+
+    function update() {
+      frame++;
+      // Move Pooant
+      if (keys.ArrowLeft || keys.a) ant.x -= 7;
+      if (keys.ArrowRight || keys.d) ant.x += 7;
+      if (pointerX !== null) ant.x += (pointerX - ant.x) * 0.3;
+      ant.x = Math.max(ant.w / 2, Math.min(W - ant.w / 2, ant.x));
+
+      // New things to catch
+      spawnClock++;
+      if (spawnClock >= Math.max(18, 48 - score / 3)) { spawnClock = 0; spawn(); }
+
+      things.forEach(function (t) {
+        t.y += t.vy;
+        t.spin += 0.2;
+        // Did Pooant catch it?
+        if (!t.done && t.y > FLOOR - 75 && t.y < FLOOR - 20 && Math.abs(t.x - ant.x) < ant.w / 2 + 8) {
+          t.done = true;
+          if (t.kind === "drill") {
+            lives--;
+            pops.push({ x: t.x, y: t.y, t: 40, text: "OUCH! 💔" });
+            if (lives <= 0) gameOver();
+          } else {
+            const pts = t.kind === "gold" ? 5 : 1;
+            score += pts;
+            pops.push({ x: t.x, y: t.y - 10, t: 35, text: t.kind === "gold" ? "+5 ✨" : "+1" });
+          }
+        }
+        // A poo hit the ground: SPLAT (no points)
+        if (!t.done && t.y > FLOOR) {
+          t.done = true;
+          if (t.kind !== "drill") pops.push({ x: t.x, y: FLOOR - 10, t: 25, text: "splat" });
+        }
+      });
+      things = things.filter(function (t) { return !t.done; });
+      pops.forEach(function (p) { p.t--; p.y -= 0.8; });
+      pops = pops.filter(function (p) { return p.t > 0; });
+    }
+
+    function gameOver() {
+      state = "over";
+      frame = 0;
+      // Every 10 points = 1 coin for the airplane game's Coin Shop
+      coinsWon = Math.floor(score / 10);
+      try {
+        if (coinsWon > 0) {
+          const w = Number(localStorage.getItem("hdboc-wallet")) || 0;
+          localStorage.setItem("hdboc-wallet", String(w + coinsWon));
+        }
+        if (score > best) { best = score; localStorage.setItem("hdboc-catch-best", String(best)); }
+      } catch (e) {}
+    }
+
+    // ----- DRAWING -----
+    function text(t, x, y, size, color) {
+      ctx.font = "bold " + size + "px 'Segoe UI', Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.lineWidth = Math.max(4, size / 6);
+      ctx.strokeStyle = "#111";
+      ctx.strokeText(t, x, y);
+      ctx.fillStyle = color;
+      ctx.fillText(t, x, y);
+    }
+    function emoji(e, x, y, size) {
+      ctx.font = size + "px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(e, x, y);
+      ctx.textBaseline = "alphabetic";
+    }
+    function drawPoo(x, y, gold) {
+      ctx.fillStyle = gold ? "#f2c230" : "#7a4a22";
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 2;
+      [[6, 11, 5], [0, 8, 4.5], [-6, 5, 3.5]].forEach(function (e) {
+        ctx.beginPath(); ctx.ellipse(x, y + e[0], e[1], e[2], 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+      if (gold) { ctx.fillStyle = "#fff"; ctx.fillText("✦", x + 12, y - 8); }
+    }
+    function drawDrill(t) {
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillStyle = "#b9c2cc";
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -8); ctx.lineTo(-8, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "#5d6670";
+      const turn = Math.floor(t.spin * 4) % 6;
+      for (let k = -6 + turn; k < 12; k += 6) {
+        const half = 8 * (14 - k) / 22;
+        ctx.beginPath(); ctx.moveTo(k, -half); ctx.lineTo(k + 3, half); ctx.stroke();
+      }
+      ctx.fillStyle = "#d33a2c";
+      ctx.fillRect(-14, -5, 6, 10);
+      ctx.strokeStyle = "#111";
+      ctx.strokeRect(-14, -5, 6, 10);
+      ctx.restore();
+    }
+    function drawAnt() {
+      const h = 90, w = h * POOANT.w / POOANT.h;
+      if (PIC.complete && PIC.naturalWidth) {
+        ctx.drawImage(PIC, POOANT.x, POOANT.y, POOANT.w, POOANT.h, ant.x - w / 2, FLOOR - h, w, h);
+      } else {
+        emoji("🐜", ant.x, FLOOR - 40, 60);
+      }
+    }
+    function draw() {
+      // Sky and ground
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, "#7cc4f2");
+      sky.addColorStop(1, "#d6effc");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#6a9a3a";
+      ctx.fillRect(0, FLOOR, W, H - FLOOR);
+      ctx.fillStyle = "#4f7a2a";
+      ctx.fillRect(0, FLOOR, W, 5);
+
+      if (state === "start") {
+        text("CATCH", W / 2, 130, 56, "#f2c230");
+        text("THE POO!", W / 2, 190, 50, "#ffffff");
+        drawAnt();
+        text("Tap or press Space to start", W / 2, 300, 22, "#ffffff");
+        text("Best: " + best, W / 2, 340, 22, "#f2c230");
+        return;
+      }
+      things.forEach(function (t) {
+        if (t.kind === "drill") drawDrill(t);
+        else drawPoo(t.x, t.y, t.kind === "gold");
+      });
+      drawAnt();
+      pops.forEach(function (p) { text(p.text, p.x, p.y, 18, "#f2c230"); });
+      text(String(score), W / 2, 60, 46, "#ffffff");
+      text("❤️".repeat(Math.max(0, lives)), W / 2, 95, 20, "#ffffff");
+      if (state === "over") {
+        ctx.fillStyle = "rgba(15, 42, 74, 0.6)";
+        ctx.fillRect(0, 0, W, H);
+        text("GAME OVER", W / 2, 200, 48, "#d33a2c");
+        text("Score: " + score, W / 2, 255, 30, "#ffffff");
+        text("Best: " + best, W / 2, 292, 22, "#f2c230");
+        if (coinsWon > 0) text("+" + coinsWon + " 🪙 for the Coin Shop!", W / 2, 330, 20, "#f2c230");
+        if (frame > 40) text("Tap to play again", W / 2, 400, 24, "#ffffff");
+      }
+    }
+
+    function loop() {
+      if (state === "playing") update();
+      else frame++;
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+
+    // ----- CONTROLS -----
+    function go() {
+      if (state === "start" || (state === "over" && frame > 40)) { reset(); state = "playing"; }
+    }
+    document.addEventListener("keydown", function (e) {
+      if (["ArrowLeft", "ArrowRight", " "].indexOf(e.key) >= 0) e.preventDefault();
+      keys[e.key] = true;
+      if (e.key === " ") go();
+    });
+    document.addEventListener("keyup", function (e) { keys[e.key] = false; });
+    function pointerTo(e) {
+      const r = canvas.getBoundingClientRect();
+      pointerX = (e.clientX - r.left) * W / r.width;
+    }
+    canvas.addEventListener("pointerdown", function (e) { go(); pointerTo(e); });
+    canvas.addEventListener("pointermove", pointerTo);
+    canvas.addEventListener("pointerleave", function () { pointerX = null; });
+  </script>
+</body>
+</html>

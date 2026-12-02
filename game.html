@@ -169,6 +169,7 @@
       👾 <strong>Boss Rush:</strong> no stacks, just bosses, one after another. Each round gets faster!<br>
       📆 <strong>Daily Boss:</strong> a new boss every day, with a crazy twist! Beat it for 30 coins.<br>
       ♾️ <strong>Endless:</strong> random bosses that never stop, and each one is harder. You get 3 ❤️ hearts, plus 1 more every 3 bosses!<br>
+      🎅 <strong>December:</strong> grab 🎁 presents, watch for Santa's sleigh, and catch a candy cane for a SUGAR RUSH (double points)!<br>
       ❄️ <strong>Winter special:</strong> snow, ⛄ snowball shields, a giant snowman at 75 points, and a sneaky gift thief at 125!<br>
       🌀 Keep your eyes open after 30 points... a secret portal might show up! There are <strong>two</strong> secret worlds to find.<br>
       🏁 <strong>Race:</strong> beat Barry, Gus, and Antis to the finish line. Grab coins for a speed boost!<br>
@@ -178,6 +179,7 @@
     <!-- MORE GAMES -->
     <p class="more-games">
       <a class="button" href="snowball.html">❄️ Snowball Fight</a>
+      <a class="button" href="catch.html">💩 Catch the Poo</a>
       <a class="button" href="cards.html">🃏 My Cards</a>
       <a class="button" href="stats.html">📊 My Stats</a>
       <a class="button" href="trophies.html">🏆 Trophy Room</a>
@@ -282,6 +284,13 @@
       const d = new Date(), m = d.getMonth(), day = d.getDate();   // m: 0 = January, 10 = November, 11 = December
       return (m === 10 && day >= 20) || m === 11 || (m === 0 && day <= 10);
     })();
+
+    // ----- HOLIDAY MODE -----
+    // Presents instead of coins, Santa's sleigh, and a candy cane power-up!
+    // "auto" = only in December,   "on" = always,   "off" = never
+    const HOLIDAY_MODE = "auto";
+    const HOLIDAY = HOLIDAY_MODE === "on" || (HOLIDAY_MODE === "auto" && new Date().getMonth() === 11);
+    let caneTimer = 0;   // SUGAR RUSH: double points from a candy cane
 
     // ----- NEW YEAR -----
     // Fireworks in the sky and a free New Year Hat!
@@ -1399,6 +1408,7 @@
       pops = [];    // little "+1" signs when you grab a coin
       powerups = [];    // rare magnets and slow-mo clocks
       magnetTimer = 0;
+      caneTimer = 0;
       slowTimer = 0;
       spawnClock = 0;
       stackCount = 0;
@@ -1913,6 +1923,7 @@
       // Slow-mo makes the world move at half speed
       const slow = slowTimer > 0 ? 0.5 : 1;
       if (magnetTimer > 0) magnetTimer--;
+      if (caneTimer > 0) caneTimer--;
       if (slowTimer > 0) slowTimer--;
 
       // The spawn clock ticks slower during slow-mo, so stacks stay evenly spaced
@@ -1929,7 +1940,8 @@
         const powerEvery = mode === "story" && STORY[storyLevel].morePowerups ? 2 : 6 - up("luck");   // Story level 4 has extra power-ups (and the Lucky Charm helps)
         if (stackCount % powerEvery === powerEvery - 1 && Math.random() < 0.8) {
           // In winter, a third kind of power-up can show up: the snowball shield!
-          const kind = WINTER && Math.random() < 0.34 ? "snowball" : (Math.random() < 0.5 ? "magnet" : "slow");
+          let kind = WINTER && Math.random() < 0.34 ? "snowball" : (Math.random() < 0.5 ? "magnet" : "slow");
+          if (HOLIDAY && Math.random() < 0.3) kind = "cane";   // Holiday mode: candy canes!
           powerups.push({ x: W, y: y, type: kind });
         } else if (mode === "normal" && water === 0 && lava === 0 && space === 0 && !portal && score >= 30 && Math.random() < 0.12) {
           portal = { x: W, y: y, kind: Math.random() < 0.5 ? "water" : "lava" };   // a rare secret portal! (blue = water, orange = volcano)
@@ -1953,7 +1965,7 @@
         s.x -= speed;
         if (!s.scored && s.x + STACK_WIDTH < plane.x) {
           s.scored = true;
-          score += P().points * (boostTimer > 0 ? 2 : 1);   // turbo = double points
+          score += P().points * (boostTimer > 0 || caneTimer > 0 ? 2 : 1);   // turbo (or a candy cane) = double points
           storyStacks++;
           play("point");
           checkUnlock();
@@ -2000,8 +2012,9 @@
           if (u.type === "magnet") magnetTimer = powerTime();
           else if (u.type === "snowball") shield = true;   // lasts until you hit something
           else if (u.type === "poo") pooTimer = skin === "pooant" ? 480 : 360;   // 6 seconds of poo (8 as Pooant!)
+          else if (u.type === "cane") caneTimer = powerTime();   // SUGAR RUSH: double points!
           else slowTimer = powerTime();
-          pops.push({ x: u.x, y: u.y, t: 50, text: u.type === "magnet" ? "MAGNET!" : u.type === "snowball" ? "SHIELD!" : u.type === "poo" ? "POO BLASTER!" : "SLOW-MO!" });
+          pops.push({ x: u.x, y: u.y, t: 50, text: u.type === "magnet" ? "MAGNET!" : u.type === "snowball" ? "SHIELD!" : u.type === "poo" ? "POO BLASTER!" : u.type === "cane" ? "SUGAR RUSH! x2" : "SLOW-MO!" });
         }
       });
       powerups = powerups.filter(function (u) { return !u.got && u.x > -30; });
@@ -3728,6 +3741,17 @@
           ctx.font = "13px 'Segoe UI', Arial, sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("❄", x, y + 5);
+        } else if (u.type === "cane") {
+          // a candy cane: red and white stripes
+          ctx.lineCap = "round";
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = "#ffffff";
+          ctx.beginPath(); ctx.moveTo(x - 4, y + 12); ctx.lineTo(x - 4, y - 4); ctx.arc(x + 1, y - 4, 5, Math.PI, 0); ctx.stroke();
+          ctx.strokeStyle = "#d33a2c";
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(x - 4, y + 12); ctx.lineTo(x - 4, y - 4); ctx.arc(x + 1, y - 4, 5, Math.PI, 0); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.lineCap = "butt";
         } else if (u.type === "poo") {
           // the Poo Blaster
           ctx.font = "22px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
@@ -3754,6 +3778,21 @@
     function drawCoins() {
       coins.forEach(function (c) {
         const bob = Math.sin((frame + c.x) / 10) * 4;
+        if (HOLIDAY && water <= 0.5 && lava <= 0.5) {
+          // Holiday mode: a little present with a bow!
+          const px = c.x, py = c.y + bob;
+          ctx.fillStyle = ["#d33a2c", "#2e7d32", "#2f55a0"][Math.abs(Math.round(c.y)) % 3];
+          ctx.strokeStyle = "#111";
+          ctx.lineWidth = 2.5;
+          ctx.fillRect(px - 11, py - 9, 22, 20);
+          ctx.strokeRect(px - 11, py - 9, 22, 20);
+          ctx.fillStyle = "#f2c230";
+          ctx.fillRect(px - 2.5, py - 9, 5, 20);
+          ctx.fillRect(px - 11, py - 1.5, 22, 4);
+          ctx.beginPath(); ctx.ellipse(px - 5, py - 12, 5, 3.5, -0.4, 0, Math.PI * 2); ctx.ellipse(px + 5, py - 12, 5, 3.5, 0.4, 0, Math.PI * 2);
+          ctx.fill(); ctx.lineWidth = 1.5; ctx.stroke();
+          return;
+        }
         ctx.beginPath();
         ctx.arc(c.x, c.y + bob, 13, 0, Math.PI * 2);
         ctx.fillStyle = water > 0.5 ? "#f8f0ff" : lava > 0.5 ? "#e0245e" : "#f2c230";   // underwater, coins are pearls. In the volcano, rubies!
@@ -4573,8 +4612,26 @@
       ctx.fillText(text, x, y);
     }
 
+    // Santa's sleigh flies across the sky every 20 seconds (Holiday mode)
+    function drawSleigh() {
+      if (!HOLIDAY || state !== "playing" && state !== "paused") return;
+      const p = (frame % 1200) / 360;   // flies for 6 seconds, then waits
+      if (p >= 1) return;
+      const x = W + 70 - p * (W + 220), y = 60 + Math.sin(p * Math.PI * 3) * 14;
+      ctx.save();
+      ctx.font = "26px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.globalAlpha = 0.9;
+      ctx.fillText("🦌🦌🛷", x, y);
+      ctx.font = "20px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+      ctx.fillText("🎅", x + 62, y - 14);
+      ctx.restore();
+    }
+
     function draw() {
       drawBackground();
+      drawSleigh();
       drawStacks();
       const live = state === "playing" || state === "paused";
       if (live) { drawCoins(); drawPowerups(); drawBoss(); drawBarks(); drawCops(); drawDonuts(); drawAntis(); drawFireballs(); drawVillain(); drawZaps(); drawPoos(); drawSnowman(); drawSnowballs(); drawBandit(); drawAmmo(); drawPortal(); drawShark(); drawRocks(); drawGhost(); }
@@ -4592,6 +4649,7 @@
         // Which power-ups are on right now
         const active = [];
         if (magnetTimer > 0) active.push("🧲 " + Math.ceil(magnetTimer / 60));
+        if (caneTimer > 0) active.push("🍬 x2 " + Math.ceil(caneTimer / 60));
         if (slowTimer > 0) active.push("⏱️ " + Math.ceil(slowTimer / 60));
         if (shield) active.push("⛄ Shield");
         if (pooTimer > 0) active.push("💩 " + Math.ceil(pooTimer / 60));
