@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comic Poll - HDBOC Paper Products</title>
+  <!-- The little picture on the browser tab -->
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <!-- Dark mode (and its button) -->
+  <script src="site.js"></script>
+</head>
+
+<body>
+
+  <!-- TOP BAR -->
+  <header>
+    <!-- Our comic-strip logo. Clicking it goes back to the homepage. -->
+    <a class="logo" href="index.html"><img src="logo.png" alt="HDBOC"></a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#products">Products</a>
+      <a href="index.html#deals">Deals</a>
+      <a href="characters.html">Characters</a>
+      <a href="game.html">Game</a>
+      <a href="index.html#about">About</a>
+      <a href="order.html">Order</a>
+    </nav>
+  </header>
+
+  <!-- COMIC POLL: vote on what the next HDBOC comic should be about -->
+  <section>
+    <h2>🗳️ Comic Poll</h2>
+    <p class="peek-intro" id="poll-question"></p>
+
+    <!-- The script below fills in the choices -->
+    <div class="poll" id="poll" role="radiogroup" aria-labelledby="poll-question"></div>
+    <p class="poll-thanks" id="poll-thanks" aria-live="polite"></p>
+    <p class="poll-note">Your vote is saved on this computer. Want HDBOC to hear it? Tell us when you
+       <a href="order.html">order</a>! A new poll comes out every week. 📅</p>
+  </section>
+
+
+  <!-- BOTTOM BAR -->
+  <footer>
+    <p class="footer-links"><a href="news.html">News</a> · <a href="faq.html">FAQ</a> · <a href="tips.html">Flying Tips</a> · <a href="arcade.html">Arcade</a> · <a href="comic-maker.html">Comic Maker</a></p>
+    &copy; 2026 HDBOC Paper Products
+  </footer>
+
+  <script>
+    // ===== THIS WEEK'S POLL =====
+    // Change the question and choices every week!
+    // Give each poll a new "week" so everyone can vote again.
+    const POLL = {
+      week: "2026-11-29",
+      question: "What should the NEXT HDBOC comic be about?",
+      choices: [
+        { id: "antis3",   icon: "🦗", text: "Praying Antis 3", about: "Baron Von Bolt said he'd be back..." },
+        { id: "pooant",   icon: "💩", text: "Pooant's own comic", about: "The smelliest hero gets his own story!" },
+        { id: "cops2",    icon: "🚓", text: "Not Smart Cops 2", about: "Barry and Lou are back (and still not smart)." },
+        { id: "bot",      icon: "🤖", text: "Battle Bot's story", about: "Who built him? And WHY?" },
+        { id: "sports2",  icon: "🏀", text: "Not Smart Sports: Basketball", about: "Gus tries a NEW sport." }
+      ]
+    };
+
+    // ----- You don't need to change anything below this line -----
+    document.getElementById("poll-question").textContent = POLL.question + " Pick one!";
+    let vote = null;
+    try {
+      const saved = JSON.parse(localStorage.getItem("hdboc-poll"));
+      if (saved && saved.week === POLL.week) vote = saved.id;
+    } catch (e) {}
+    const box = document.getElementById("poll");
+    function show() {
+      box.innerHTML = "";
+      POLL.choices.forEach(function (c) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "poll-choice" + (vote === c.id ? " picked" : "");
+        b.setAttribute("role", "radio");
+        b.setAttribute("aria-checked", vote === c.id ? "true" : "false");
+        const icon = document.createElement("span");
+        icon.className = "poll-icon";
+        icon.textContent = c.icon;
+        const words = document.createElement("span");
+        const t = document.createElement("strong");
+        t.textContent = c.text + (vote === c.id ? " ✅" : "");
+        const a = document.createElement("small");
+        a.textContent = c.about;
+        words.append(t, a);
+        b.append(icon, words);
+        b.addEventListener("click", function () {
+          vote = c.id;
+          try { localStorage.setItem("hdboc-poll", JSON.stringify({ week: POLL.week, id: vote })); } catch (e) {}
+          show();
+        });
+        box.appendChild(b);
+      });
+      const pick = POLL.choices.find(function (c) { return c.id === vote; });
+      document.getElementById("poll-thanks").textContent = pick
+        ? "🎉 You voted for " + pick.text + "! You can change your vote any time this week."
+        : "";
+    }
+    show();
+  </script>
+</body>
+</html>

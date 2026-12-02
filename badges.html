@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Achievements - HDBOC Paper Products</title>
+  <!-- The little picture on the browser tab -->
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <!-- Dark mode (and its button) -->
+  <script src="site.js"></script>
+  <!-- The list of badges -->
+  <script src="badges.js"></script>
+</head>
+
+<body>
+
+  <!-- TOP BAR -->
+  <header>
+    <!-- Our comic-strip logo. Clicking it goes back to the homepage. -->
+    <a class="logo" href="index.html"><img src="logo.png" alt="HDBOC"></a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#products">Products</a>
+      <a href="index.html#deals">Deals</a>
+      <a href="characters.html">Characters</a>
+      <a href="game.html">Game</a>
+      <a href="index.html#about">About</a>
+      <a href="order.html">Order</a>
+    </nav>
+  </header>
+
+  <!-- ACHIEVEMENTS: every badge in the game, and how to get it -->
+  <section>
+    <a class="back" href="game.html">&larr; Back to the game</a>
+    <h2>🎖️ Achievements</h2>
+    <p class="peek-intro">Every badge in the <a href="game.html">Paper Airplane Game</a>. Can you get them ALL?</p>
+
+    <!-- Your progress -->
+    <div class="ach-progress">
+      <p class="card-count" id="ach-count"></p>
+      <div class="ach-bar"><i id="ach-fill"></i></div>
+    </div>
+
+    <!-- The script below fills this in -->
+    <div id="ach-groups"></div>
+  </section>
+
+
+  <!-- BOTTOM BAR -->
+  <footer>
+    <p class="footer-links"><a href="news.html">News</a> · <a href="faq.html">FAQ</a> · <a href="tips.html">Flying Tips</a> · <a href="arcade.html">Arcade</a> · <a href="comic-maker.html">Comic Maker</a></p>
+    &copy; 2026 HDBOC Paper Products
+  </footer>
+
+  <!-- JAVASCRIPT: show the badges -->
+  <script>
+    let earned = {};
+    try { earned = JSON.parse(localStorage.getItem("hdboc-badges")) || {}; } catch (e) { earned = {}; }
+    const have = BADGES.filter(function (b) { return earned[b.id]; }).length;
+    document.getElementById("ach-count").textContent = "You have " + have + " / " + BADGES.length + " badges" +
+      (have === BADGES.length ? " 🏆 You got them ALL!" : "");
+    document.getElementById("ach-fill").style.width = Math.round(have / BADGES.length * 100) + "%";
+
+    const box = document.getElementById("ach-groups");
+    const shown = {};
+    function addGroup(name, badges) {
+      if (!badges.length) return;
+      const h = document.createElement("h3");
+      h.className = "ach-title";
+      const got = badges.filter(function (b) { return earned[b.id]; }).length;
+      h.textContent = name + " (" + got + "/" + badges.length + ")";
+      const grid = document.createElement("div");
+      grid.className = "ach-grid";
+      badges.forEach(function (b) {
+        shown[b.id] = true;
+        const card = document.createElement("div");
+        card.className = "ach" + (earned[b.id] ? " got" : "");
+        const icon = document.createElement("span");
+        icon.className = "ach-icon";
+        icon.textContent = b.icon;
+        const text = document.createElement("div");
+        const t = document.createElement("strong");
+        t.textContent = b.name + (earned[b.id] ? " ✅" : "");
+        const how = document.createElement("small");
+        how.textContent = b.how;
+        text.append(t, how);
+        if (!earned[b.id] && BADGE_TIPS[b.id]) {
+          const tip = document.createElement("em");
+          tip.textContent = "💡 " + BADGE_TIPS[b.id];
+          text.appendChild(tip);
+        }
+        card.append(icon, text);
+        grid.appendChild(card);
+      });
+      box.append(h, grid);
+    }
+    BADGE_GROUPS.forEach(function (gr) {
+      addGroup(gr.name, gr.ids.map(function (id) { return BADGES.find(function (b) { return b.id === id; }); })
+                              .filter(Boolean));
+    });
+    // Any new badges that aren't in a group yet
+    addGroup("⭐ More", BADGES.filter(function (b) { return !shown[b.id]; }));
+  </script>
+</body>
+</html>

@@ -12,6 +12,8 @@
   <script src="site.js"></script>
   <!-- The trading cards (so the game can say "New card!") -->
   <script src="cards.js"></script>
+  <!-- The list of badges -->
+  <script src="badges.js"></script>
 </head>
 
 <body>
@@ -169,6 +171,7 @@
       <a class="button" href="cards.html">🃏 My Cards</a>
       <a class="button" href="stats.html">📊 My Stats</a>
       <a class="button" href="trophies.html">🏆 Trophy Room</a>
+      <a class="button" href="badges.html">🎖️ Achievements</a>
       <a class="button" href="arcade.html">🕹️ Arcade</a>
     </p>
 
@@ -540,53 +543,7 @@
     });
 
     // ----- BADGES (ACHIEVEMENTS) -----
-    const BADGES = [
-      { id: "takeoff",   icon: "🛫", name: "Takeoff",        how: "Pass your first stack" },
-      { id: "nightowl",  icon: "🦉", name: "Night Owl",      how: "Make it to night (20 points)" },
-      { id: "coins",     icon: "🪙", name: "Coin Collector", how: "Grab 10 coins in one game" },
-      { id: "powered",   icon: "⚡", name: "Powered Up",     how: "Grab 2 power-ups in one game" },
-      { id: "loop",      icon: "🔄", name: "Loop Master",    how: "Score 20 with Looper" },
-      { id: "fin",       icon: "🪽", name: "Fin-tastic",     how: "Score 20 with Sky Fin" },
-      { id: "speed",     icon: "🚀", name: "Speed Demon",    how: "Score 40 with Sky Fin+" },
-      { id: "allplanes", icon: "✈️", name: "Full Hangar",    how: "Unlock all 5 planes" },
-      { id: "boss",      icon: "🐶", name: "Dog Dodger",     how: "Survive Biscuit the boss" },
-      { id: "donut",     icon: "🍩", name: "Donut Dodger",   how: "Survive the Not Smart Cops" },
-      { id: "challenge", icon: "📅", name: "Challenger",     how: "Finish a daily challenge" },
-      { id: "skin",      icon: "🎨", name: "Fashion Flyer",  how: "Fly with a new skin" },
-      { id: "antis",     icon: "🦗", name: "Bug Off!",       how: "Survive PrayingAntis" },
-      { id: "shopper",   icon: "🛒", name: "Big Spender",    how: "Buy something in the Coin Shop" },
-      { id: "storm",     icon: "⛈️", name: "Storm Chaser",   how: "Dodge 3 lightning bolts in one game" },
-      { id: "space",     icon: "🚀", name: "Space Cadet",    how: "Find the secret level" },
-      { id: "longshot",  icon: "🎯", name: "Long Shot",      how: "Score 50 in one game" },
-      { id: "snowman",   icon: "⛄", name: "Snow Way!",      how: "Survive the giant snowman (winter only)" },
-      { id: "rush",      icon: "👾", name: "Boss Rusher",    how: "Beat every boss in Boss Rush" },
-      { id: "designer",  icon: "✏️", name: "Plane Designer", how: "Fly a plane you designed" },
-      { id: "story",     icon: "📖", name: "Story Hero",     how: "Finish Chapter 1 of Story Mode" },
-      { id: "buddy",     icon: "🐶", name: "Best Friends",   how: "Get a flying buddy" },
-      { id: "dj",        icon: "🎶", name: "DJ",             how: "Pick a song in the jukebox" },
-      { id: "turbo",     icon: "⚡", name: "Turbo Charged",  how: "Use 3 turbo boosts in one game" },
-      { id: "diver",     icon: "🌊", name: "Deep Diver",     how: "Find the secret underwater world" },
-      { id: "shark",     icon: "🦈", name: "Shark Bait",     how: "Survive the shark" },
-      { id: "mission",   icon: "📋", name: "Mission Done",   how: "Finish a mission" },
-      { id: "secret",    icon: "🤫", name: "Secret Agent",   how: "Find the website's secret code" },
-      { id: "advent",    icon: "🎁", name: "Door Opener",    how: "Open a door on the Advent Calendar" },
-      { id: "bandit",    icon: "🦝", name: "Gift Saver",     how: "Get your coins back from Bandit" },
-      { id: "upgrade",   icon: "⬆️", name: "Upgraded",       how: "Buy an upgrade in the Coin Shop" },
-      { id: "newyear",   icon: "🎆", name: "Happy New Year", how: "Play during New Year's week" },
-      { id: "lava",      icon: "🌋", name: "Lava Lander",    how: "Find the secret volcano world" },
-      { id: "rocks",     icon: "🪨", name: "Rock Dodger",    how: "Survive the volcano eruption" },
-      { id: "ruby",      icon: "💎", name: "Ruby Rich",      how: "Grab 5 rubies in one game" },
-      { id: "daily",     icon: "🎁", name: "Daily Visitor",  how: "Claim a daily reward" },
-      { id: "streak3",   icon: "🔥", name: "On Fire",        how: "Come back 3 days in a row" },
-      { id: "streak7",   icon: "📆", name: "Full Week",      how: "Come back 7 days in a row" },
-      { id: "race",      icon: "🏁", name: "Checkered Flag", how: "Finish a race" },
-      { id: "champ",     icon: "🥇", name: "Champion",       how: "Win a race" },
-      { id: "legend",    icon: "🏆", name: "Race Legend",    how: "Win 5 races" },
-      { id: "snowpro",   icon: "❄️", name: "Snow Pro",       how: "Score 15 in the Snowball Fight" },
-      { id: "chapter2",  icon: "📗", name: "Chapter 2 Hero", how: "Finish Chapter 2 of Story Mode" },
-      { id: "poo",       icon: "💩", name: "Poo Power",      how: "Hit a boss with the Poo Blaster" },
-      { id: "lightson",  icon: "💡", name: "Lights On!",     how: "Beat Dr. Blackout" }
-    ];
+    // The badge list is in badges.js
     let earned = {};
     try { earned = JSON.parse(localStorage.getItem("hdboc-badges")) || {}; } catch (e) { earned = {}; }
     // These badges came from games that were removed (2-Player, Bowling, Golf)
@@ -1430,6 +1387,8 @@
       throws = [];
       shield = false;
       safeTimer = 0;
+      bossIntro = null;
+      wasFight = false;
       rushRound = 1;
       rushStep = 0;
       rushWait = 100;
@@ -1605,8 +1564,76 @@
       jumpTo = 0;   // only for one flight
     }
 
+    // ----- BOSS INTRO: a comic-style "VS" screen when a boss shows up -----
+    const INTRO_TIME = 100;   // how long it stays up (60 = 1 second). Tap to skip!
+    let bossIntro = null;
+    const INTROS = {
+      biscuit:  { name: "BISCUIT",          line: "The toxic dog!",            cast: "biscuit", color: "#3a8a2a" },
+      cops:     { name: "NOT SMART COPS",   line: "Here come the donuts!",     cast: "barry",   color: "#2f55a0" },
+      antis:    { name: "PRAYINGANTIS",     line: "He thinks you're a BUG!",   cast: "antis",   color: "#3a8a2a" },
+      snowman:  { name: "GIANT SNOWMAN",    line: "Brrr... dodge the snow!",   icon: "⛄",      color: "#4aa3df" },
+      bandit:   { name: "BANDIT",           line: "The gift thief!",           icon: "🦝",      color: "#5a5a6e" },
+      shark:    { name: "THE SHARK",        line: "Watch out for the CHARGE!", icon: "🦈",      color: "#1d6fa5" },
+      volcano:  { name: "VOLCANO!",         line: "It's going to ERUPT!",      icon: "🌋",      color: "#c2410c" },
+      blackout: { name: "DR. BLACKOUT",     line: "Lights... OUT!",            cast: "blackout", color: "#3b2470" },
+      vonbolt:  { name: "BARON VON BOLT",   line: "MWAHAHA! Lasers on!",       cast: "vonbolt", color: "#a3201f" },
+      bot:      { name: "BATTLE BOT",       line: "BEEP BOOP. DESTROY.",       cast: "bot",     color: "#5d6670" }
+    };
+    function drawBossIntro() {
+      if (!bossIntro) return;
+      const info = INTROS[bossIntro.kind];
+      if (!info) return;
+      const age = INTRO_TIME - bossIntro.t;
+      const slide = Math.min(1, age / 12);   // slides in fast
+      ctx.save();
+      // Left side: you! Right side: the boss. Split with a slanted line.
+      ctx.fillStyle = "#1d4e89";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = info.color;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.62 + (1 - slide) * W, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H);
+      ctx.lineTo(W * 0.38 + (1 - slide) * W, H); ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#f2c230";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.62 + (1 - slide) * W, 0); ctx.lineTo(W * 0.38 + (1 - slide) * W, H);
+      ctx.stroke();
+      // Comic action lines
+      ctx.strokeStyle = "rgba(255,255,255,0.12)";
+      ctx.lineWidth = 3;
+      for (let i = 0; i < 14; i++) {
+        const a = i / 14 * Math.PI * 2 + age / 40;
+        ctx.beginPath(); ctx.moveTo(W / 2, H / 2); ctx.lineTo(W / 2 + Math.cos(a) * 500, H / 2 + Math.sin(a) * 500); ctx.stroke();
+      }
+      // Your plane
+      drawPlaneShape(85 - (1 - slide) * 200, 250, -0.15, 2.2);
+      comicText("YOU", 85 - (1 - slide) * 200, 330, 30, "#ffffff");
+      // The boss
+      const bx = 300 + (1 - slide) * 260, by = 330;
+      if (info.cast && CAST[info.cast]) {
+        const c = CAST[info.cast], img = pic(c.img);
+        const h = 190, w = Math.min(170, h * c.w / c.h);
+        if (img.complete && img.naturalWidth) ctx.drawImage(img, c.x, c.y, c.w, c.h, bx - w / 2, by - h / 2, w, h);
+      } else {
+        ctx.font = "120px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(info.icon, bx, by);
+        ctx.textBaseline = "alphabetic";
+      }
+      // VS!
+      const pop = 1 + Math.max(0, 0.6 - age / 20);
+      comicText("VS", W / 2, H / 2 - 10, Math.round(72 * pop), "#f2c230");
+      comicText(info.name, W / 2, 110, info.name.length > 12 ? 30 : 38, "#ffffff");
+      comicText(info.line, W / 2, 150, 20, "#f2c230");
+      if (age > 30) comicText("Tap to fight!", W / 2, H - 70, 22, "#ffffff");
+      ctx.restore();
+    }
+
     // What happens when you click, tap, or press space
     function flap() {
+      if (bossIntro && state === "playing") { bossIntro.t = 0; bossIntro = null; return; }   // skip the VS screen
       if (state === "paused") { togglePause(); return; }   // tap to keep flying
       if (state === "scene") { nextScene(); return; }      // tap to read the next comic panel
       if (state === "start" && mode === "story") {
@@ -1643,8 +1670,19 @@
       frame++;
       // Start the boss timer when a boss fight begins (for the Trophy Room's "fastest win")
       const fightNow = !!(boss || cops || antis || snowman || villain || shark || erupt || bandit);
-      if (fightNow && !wasFight) fightStart = frame;
+      if (fightNow && !wasFight) {
+        fightStart = frame;
+        // A boss just showed up: VS SCREEN!
+        bossIntro = { kind: villain ? villain.kind : boss ? "biscuit" : cops ? "cops" : antis ? "antis" :
+                      snowman ? "snowman" : shark ? "shark" : erupt ? "volcano" : "bandit", t: INTRO_TIME };
+        play("boss");
+      }
       wasFight = fightNow;
+      if (bossIntro) {   // everything waits while the VS screen is up
+        bossIntro.t--;
+        if (bossIntro.t <= 0) bossIntro = null;
+        return;
+      }
       clouds.forEach(function (c) {
         c.x -= 0.4 * c.s;
         if (c.x < -80) { c.x = W + 40; c.y = 40 + Math.random() * 180; }
@@ -4424,6 +4462,7 @@
         }
         // Badge and boss messages
         if (state === "playing") toasts.forEach(function (t, i) { comicText(t.text, W / 2, 200 + i * 32, 20, "#f2c230"); });
+        drawBossIntro();
         if (state === "paused") {
           ctx.fillStyle = "rgba(15, 42, 74, 0.55)";
           ctx.fillRect(0, 0, W, H);
