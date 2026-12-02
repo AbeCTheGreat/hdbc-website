@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sound Board - HDBOC Paper Products</title>
+  <!-- The little picture on the browser tab -->
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css">
+  <!-- Dark mode (and its button) -->
+  <script src="site.js"></script>
+</head>
+
+<body>
+
+  <!-- TOP BAR -->
+  <header>
+    <!-- Our comic-strip logo. Clicking it goes back to the homepage. -->
+    <a class="logo" href="index.html"><img src="logo.png" alt="HDBOC"></a>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="index.html#products">Products</a>
+      <a href="index.html#deals">Deals</a>
+      <a href="characters.html">Characters</a>
+      <a href="game.html">Game</a>
+      <a href="index.html#about">About</a>
+      <a href="order.html">Order</a>
+    </nav>
+  </header>
+
+  <!-- SOUND BOARD: big buttons that make funny sounds -->
+  <section>
+    <h2>🔊 HDBOC Sound Board</h2>
+    <p class="peek-intro">Press a button to hear it! (Turn your sound on.) 🎧</p>
+
+    <!-- What the character says shows up here -->
+    <p class="sound-said" id="sound-said" aria-live="polite">Pick a sound!</p>
+
+    <!-- The script below adds the buttons -->
+    <div class="sound-board" id="sound-board"></div>
+
+    <p class="sound-volume">
+      <label for="sound-vol">🔈 Volume</label>
+      <input type="range" id="sound-vol" min="0" max="100" value="70">
+    </p>
+  </section>
+
+  <!-- BOTTOM BAR -->
+  <footer>
+    <p class="footer-links"><a href="news.html">News</a> · <a href="faq.html">FAQ</a> · <a href="tips.html">Flying Tips</a> · <a href="arcade.html">Arcade</a> · <a href="comic-maker.html">Comic Maker</a></p>
+    &copy; 2026 HDBOC Paper Products
+  </footer>
+
+  <script>
+    // ===== THE SOUNDS =====
+    // Each button has: an emoji, a name, a color, what it says, and how it sounds.
+    //   say   = words a computer voice says (with a "pitch": low = deep voice, high = squeaky)
+    //   notes = beeps: [how high, how long] for each one
+    //   noise = a burst of static (for splats and crashes)
+    const SOUNDS = [
+      { icon: "🐶", name: "Biscuit's Bark",   color: "#3a8a2a", text: "WOOF! WOOF!",
+        play: function () { bark(0); bark(0.28); } },
+      { icon: "⚡", name: "Von Bolt's Laugh", color: "#a3201f", text: "MWAHAHAHA!",
+        say: "Mwa ha ha ha ha ha!", pitch: 0.2, rate: 0.85, play: function () { zap(0); } },
+      { icon: "💩", name: "Poo SPLAT",        color: "#7a4a22", text: "SPLAT! 💩",
+        play: function () { noise(0, 0.35, 900); beep(110, 0, 0.18, "sine"); } },
+      { icon: "🤖", name: "Battle Bot",       color: "#5d6670", text: "BEEP BOOP. DESTROY.",
+        say: "Beep boop. Destroy.", pitch: 0.1, rate: 0.7, play: function () { [880, 660, 990].forEach(function (f, i) { beep(f, i * 0.12, 0.1, "square"); }); } },
+      { icon: "🚓", name: "Police Siren",     color: "#2f55a0", text: "WEE-OO WEE-OO!",
+        play: function () { for (let i = 0; i < 4; i++) { beep(880, i * 0.4, 0.2, "sawtooth"); beep(660, i * 0.4 + 0.2, 0.2, "sawtooth"); } } },
+      { icon: "🦗", name: "PrayingAntis",     color: "#2e7d32", text: "BUG OFF!",
+        say: "Bug off!", pitch: 1.6, rate: 1.1, play: function () { beep(1400, 0, 0.05, "square"); beep(1600, 0.07, 0.05, "square"); } },
+      { icon: "🚔", name: "Barry the Cop",    color: "#1d4e89", text: "FREEZE! ...wait, where did he go?",
+        say: "Freeze! Wait. Where did he go?", pitch: 0.9, rate: 1 },
+      { icon: "🪙", name: "Coin",             color: "#c9a21a", text: "Cha-ching!",
+        play: function () { beep(988, 0, 0.08, "square"); beep(1319, 0.08, 0.25, "square"); } },
+      { icon: "💥", name: "CRASH",            color: "#d33a2c", text: "KA-BOOM!",
+        play: function () { noise(0, 0.6, 400); beep(70, 0, 0.5, "sawtooth"); } },
+      { icon: "🎉", name: "Level Up",         color: "#7b5ea7", text: "LEVEL UP!",
+        play: function () { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, i * 0.1, 0.12, "square"); }); beep(1047, 0.45, 0.35, "triangle"); } },
+      { icon: "🌀", name: "Secret Portal",    color: "#3b2470", text: "Whoooosh...",
+        play: function () { slide(200, 1400, 0, 0.9, "sine"); slide(1400, 300, 0.9, 0.6, "sine"); } },
+      { icon: "🚀", name: "Turbo Boost",      color: "#e8562a", text: "TURBO!",
+        play: function () { slide(150, 900, 0, 0.5, "sawtooth"); noise(0, 0.5, 2500); } },
+      { icon: "🥁", name: "Ba Dum Tss",       color: "#3a4048", text: "Ba dum TSS! 🥁",
+        play: function () { kick(0); kick(0.18); noise(0.38, 0.4, 6000); } },
+      { icon: "🦸", name: "Pooant to the Rescue", color: "#c9a21a", text: "Never fear, POOANT is here!",
+        say: "Never fear! Poo ant is here!", pitch: 1.3, rate: 1.05, play: function () { [392, 523, 659].forEach(function (f, i) { beep(f, i * 0.12, 0.12, "triangle"); }); } }
+    ];
+
+    // ----- You don't need to change anything below this line -----
+    let audio = null, volume = 0.7;
+    function ac() {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === "suspended") audio.resume();
+      return audio;
+    }
+    function out(at, len, loud) {
+      const a = ac(), g = a.createGain();
+      g.gain.setValueAtTime(0.0001, a.currentTime + at);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, loud * volume), a.currentTime + at + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + at + len);
+      g.connect(a.destination);
+      return g;
+    }
+    function beep(freq, at, len, type) {
+      const a = ac(), o = a.createOscillator();
+      o.type = type || "square";
+      o.frequency.value = freq;
+      o.connect(out(at, len, 0.15));
+      o.start(a.currentTime + at);
+      o.stop(a.currentTime + at + len + 0.05);
+    }
+    function slide(from, to, at, len, type) {
+      const a = ac(), o = a.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(from, a.currentTime + at);
+      o.frequency.exponentialRampToValueAtTime(to, a.currentTime + at + len);
+      o.connect(out(at, len, 0.15));
+      o.start(a.currentTime + at);
+      o.stop(a.currentTime + at + len + 0.05);
+    }
+    function noise(at, len, cutoff) {
+      const a = ac(), buf = a.createBuffer(1, Math.floor(a.sampleRate * len), a.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const s = a.createBufferSource(), f = a.createBiquadFilter();
+      s.buffer = buf;
+      f.type = "lowpass";
+      f.frequency.value = cutoff;
+      s.connect(f);
+      f.connect(out(at, len, 0.35));
+      s.start(a.currentTime + at);
+    }
+    function bark(at) { slide(600, 220, at, 0.16, "sawtooth"); noise(at, 0.12, 1800); }
+    function zap(at) { slide(2000, 200, at, 0.25, "square"); }
+    function kick(at) { slide(150, 45, at, 0.18, "sine"); }
+    function speak(s) {
+      if (!s.say || !window.speechSynthesis) return;
+      const u = new SpeechSynthesisUtterance(s.say);
+      u.pitch = s.pitch;
+      u.rate = s.rate;
+      u.volume = volume;
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+    }
+
+    const board = document.getElementById("sound-board");
+    const said = document.getElementById("sound-said");
+    SOUNDS.forEach(function (s) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "sound-button-big";
+      b.style.setProperty("--sound", s.color);
+      const icon = document.createElement("span");
+      icon.className = "sound-icon";
+      icon.textContent = s.icon;
+      const name = document.createElement("strong");
+      name.textContent = s.name;
+      b.append(icon, name);
+      b.addEventListener("click", function () {
+        try { if (s.play) s.play(); } catch (e) {}
+        speak(s);
+        said.textContent = s.icon + " " + s.text;
+        b.classList.remove("boing");
+        void b.offsetWidth;   // restart the bounce
+        b.classList.add("boing");
+      });
+      board.appendChild(b);
+    });
+    document.getElementById("sound-vol").addEventListener("input", function () { volume = this.value / 100; });
+  </script>
+</body>
+</html>

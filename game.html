@@ -98,6 +98,14 @@
       <em id="challenge-status"></em>
     </div>
 
+    <!-- DAILY BOSS: a new boss with a twist every day -->
+    <div class="challenge dboss-box" id="dboss-box">
+      <strong>📆 Today's Daily Boss:</strong>
+      <span id="dboss-text"></span>
+      <em id="dboss-status"></em>
+      <button type="button" class="button" id="dboss-go">Fight it!</button>
+    </div>
+
     <!-- MISSIONS: 3 goals at a time. Finish one for coins and a new one shows up! -->
     <div class="missions" id="missions">
       <strong class="missions-title">📋 Missions</strong>
@@ -112,6 +120,7 @@
       <button type="button" class="mode-choice" data-mode="story" role="radio">📖 Story</button>
       <button type="button" class="mode-choice" data-mode="race" role="radio">🏁 Race</button>
       <button type="button" class="mode-choice" data-mode="endless" role="radio">♾️ Endless</button>
+      <button type="button" class="mode-choice" data-mode="dboss" role="radio">📆 Daily Boss</button>
     </div>
     <!-- STORY LEVELS: only shows up in Story mode. The script adds the buttons. -->
     <div class="story-levels" id="story-levels" hidden></div>
@@ -158,6 +167,7 @@
       🔥 Think you can reach <strong>150</strong>? Someone's waiting for you there...<br>
       🤫 And if you make it to <strong>200</strong>... you'll find a secret.<br>
       👾 <strong>Boss Rush:</strong> no stacks, just bosses, one after another. Each round gets faster!<br>
+      📆 <strong>Daily Boss:</strong> a new boss every day, with a crazy twist! Beat it for 30 coins.<br>
       ♾️ <strong>Endless:</strong> random bosses that never stop, and each one is harder. You get 3 ❤️ hearts, plus 1 more every 3 bosses!<br>
       ❄️ <strong>Winter special:</strong> snow, ⛄ snowball shields, a giant snowman at 75 points, and a sneaky gift thief at 125!<br>
       🌀 Keep your eyes open after 30 points... a secret portal might show up! There are <strong>two</strong> secret worlds to find.<br>
@@ -329,6 +339,7 @@
     let shield = false, safeTimer = 0;  // the snowball shield power-up
     let rushRound = 1, rushStep = 0, rushWait = 0;   // Boss Rush mode
     let hearts = 3, endlessBeaten = 0, endlessLast = "";   // Endless mode: 3 hearts, bosses forever
+    let dbossStarted = false, dbossWon = false, dbossEnd = 0;   // Daily Boss mode
     let boostTimer = 0, boostCool = 0, lastFlap = -99, boostsThisGame = 0;   // the Turbo Dart's boost
     let bandit = null, banditDone = false, banditCaught = false, ammo = [], throws = [];   // Bandit the gift thief (winter)
     let fireworks = [];   // New Year fireworks
@@ -1014,6 +1025,63 @@
     });
     showGhostButton();
 
+    // ----- DAILY BOSS -----
+    // Every day there's a different boss with a different TWIST.
+    const DBOSS_PRIZE = 30;   // coins for beating it (once a day)
+    const TWISTS = [
+      { id: "speed",  name: "⚡ DOUBLE SPEED",  about: "Everything it throws is SUPER fast!" },
+      { id: "upside", name: "🙃 UPSIDE DOWN",   about: "The whole screen is upside down!" },
+      { id: "mirror", name: "🪞 MIRROR WORLD",  about: "Everything is flipped backwards!" },
+      { id: "dark",   name: "🔦 LIGHTS OUT",    about: "You can only see near your plane!" },
+      { id: "wind",   name: "💨 HEAVY WIND",    about: "The wind keeps pushing you down!" },
+      { id: "shake",  name: "🌋 EARTHQUAKE",    about: "The screen won't stop shaking!" }
+    ];
+    function todaysBoss() {
+      const list = WINTER ? ["biscuit", "snowman", "cops", "antis", "blackout", "vonbolt", "bot"] : ["biscuit", "cops", "antis", "blackout", "vonbolt", "bot"];
+      const day = Math.floor(new Date(todayText() + "T12:00:00").getTime() / 86400000);
+      return { boss: list[day % list.length], twist: TWISTS[(day * 5 + 2) % TWISTS.length] };
+    }
+    function dbossBeatenToday() {
+      try { return localStorage.getItem("hdboc-dboss") === todayText(); } catch (e) { return false; }
+    }
+    // The twist only happens during a Daily Boss game
+    function twist() {
+      return mode === "dboss" && (state === "playing" || state === "paused") ? todaysBoss().twist.id : "";
+    }
+    function twistWind() { return twist() === "wind" ? 0.09 : 0; }
+    // Upside down, mirror and earthquake move the whole game picture
+    let lastLook = "";
+    function twistLook() {
+      const t = twist();
+      let look = t === "upside" ? "rotate(180deg)" : t === "mirror" ? "scaleX(-1)" :
+                 t === "shake" && state === "playing" ? "translate(" + Math.round(Math.random() * 8 - 4) + "px, " + Math.round(Math.random() * 8 - 4) + "px)" : "";
+      if (look !== lastLook) { canvas.style.transform = look; lastLook = look; }
+    }
+    function drawDarkTwist() {
+      if (twist() !== "dark" || !plane) return;
+      ctx.fillStyle = "rgba(5, 8, 25, 0.9)";
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.arc(plane.x, plane.y, 95, 0, Math.PI * 2, true);
+      ctx.fill("evenodd");
+    }
+    // You beat the Daily Boss!
+    function winDailyBoss() {
+      dbossWon = true;
+      dbossEnd = 120;   // 2 seconds to celebrate, then the game ends
+      if (!dbossBeatenToday()) {
+        wallet += DBOSS_PRIZE;
+        try {
+          localStorage.setItem("hdboc-dboss", todayText());
+          localStorage.setItem("hdboc-wallet", String(wallet));
+        } catch (e) {}
+        toasts.push({ text: "📆 DAILY BOSS BEATEN! +" + DBOSS_PRIZE + " 🪙", t: 150 });
+      } else {
+        toasts.push({ text: "📆 Beaten again! (Coins are once a day)", t: 150 });
+      }
+      play("unlock");
+    }
+
     // ----- DAILY CHALLENGE -----
     // Every day the website picks a new goal from this list.
     // "plane" means you have to use that plane (no plane = any plane works).
@@ -1125,6 +1193,7 @@
     let fightStart = 0, wasFight = false;   // when the boss fight started
     function beat(name) {   // call this when you beat a boss
       stats.bosses[name] = (stats.bosses[name] || 0) + 1;
+      if (mode === "dboss" && name === todaysBoss().boss && !dbossWon) winDailyBoss();
       if (mode === "endless") {
         endlessBeaten++;
         toasts.push({ text: "♾️ Boss #" + endlessBeaten + " beaten!", t: 130 });
@@ -1400,6 +1469,13 @@
       hearts = 3;
       endlessBeaten = 0;
       endlessLast = "";
+      dbossStarted = false;
+      dbossWon = false;
+      dbossEnd = 0;
+      if (mode === "dboss") {
+        bossDone = true; copsDone = true; antisDone = true; snowDone = true; banditDone = true;
+        ghostData = null;
+      }
       raceDist = 0;
       raceSpin = 0;
       racePlace = 0;
@@ -1626,7 +1702,7 @@
       const pop = 1 + Math.max(0, 0.6 - age / 20);
       comicText("VS", W / 2, H / 2 - 10, Math.round(72 * pop), "#f2c230");
       comicText(info.name, W / 2, 110, info.name.length > 12 ? 30 : 38, "#ffffff");
-      comicText(info.line, W / 2, 150, 20, "#f2c230");
+      comicText(mode === "dboss" ? "TWIST: " + todaysBoss().twist.name : info.line, W / 2, 150, 20, "#f2c230");
       if (age > 30) comicText("Tap to fight!", W / 2, H - 70, 22, "#ffffff");
       ctx.restore();
     }
@@ -1744,7 +1820,7 @@
       const windPush = weather === "wind" && !bossHere ? windDir * 0.1 : 0;
       const rainPush = rainy ? 0.03 : 0;   // wet paper is heavier!
 
-      plane.vy += (P().gravity + windPush + rainPush) * (space >= 1 ? 0.8 : water >= 1 ? 0.75 : lava >= 1 ? 0.9 : 1);   // less gravity in space and underwater!
+      plane.vy += (P().gravity + windPush + rainPush + twistWind()) * (space >= 1 ? 0.8 : water >= 1 ? 0.75 : lava >= 1 ? 0.9 : 1);   // less gravity in space and underwater!
 
       // Raindrops falling
       if (rainy && rainDrops.length < 90) rainDrops.push({ x: Math.random() * (W + 100), y: -10, s: 7 + Math.random() * 4 });
@@ -1826,7 +1902,7 @@
 
       // The spawn clock ticks slower during slow-mo, so stacks stay evenly spaced
       const storyBossTime = mode === "story" && storyPhase !== "goal";
-      if (!boss && !cops && !antis && !snowman && !villain && !shark && !erupt && !bandit && mode !== "rush" && mode !== "endless" && !storyBossTime) spawnClock += slow;   // nothing new spawns during a boss fight (or in Boss Rush)
+      if (!boss && !cops && !antis && !snowman && !villain && !shark && !erupt && !bandit && mode !== "rush" && mode !== "endless" && mode !== "dboss" && !storyBossTime) spawnClock += slow;   // nothing new spawns during a boss fight (or in Boss Rush)
       if (spawnClock >= SPAWN_EVERY) {
         spawnClock -= SPAWN_EVERY;
         addStack();
@@ -1973,6 +2049,24 @@
           else if (next === "antis") startAntis();
           else startVillain(next);
         }
+      }
+
+      // ----- DAILY BOSS: today's boss shows up once. Beat it to win! -----
+      if (mode === "dboss" && !dbossStarted && !boss && !cops && !antis && !snowman && !villain) {
+        rushWait--;
+        if (rushWait <= 0) {
+          dbossStarted = true;
+          const next = todaysBoss().boss;
+          if (next === "biscuit") startBiscuit();
+          else if (next === "snowman") startSnowman();
+          else if (next === "cops") startCops();
+          else if (next === "antis") startAntis();
+          else startVillain(next);
+        }
+      }
+      if (dbossEnd > 0) {
+        dbossEnd--;
+        if (dbossEnd === 0) { state = "over"; addGameToStats(); showShop(); showDailyBoss(); frame = 0; }
       }
 
       // ----- ENDLESS: a random boss, again and again, forever. Each one is a little harder! -----
@@ -2587,7 +2681,8 @@
 
     // How much faster things get in Boss Rush (round 1 = normal speed)
     function hard() {
-      if (mode === "endless") return Math.min(2.5, 1 + endlessBeaten * 0.08);   // a bit harder after every boss
+      if (mode === "endless") return Math.min(2.5, 1 + endlessBeaten * 0.08);
+      if (twist() === "speed") return 1.8;   // Daily Boss twist: DOUBLE SPEED   // a bit harder after every boss
       return mode === "rush" ? 1 + (rushRound - 1) * 0.25 : 1;
     }
 
@@ -2887,7 +2982,7 @@
     let mode = "normal";
     try {
       const savedMode = localStorage.getItem("hdboc-mode");
-      if (savedMode === "rush" || savedMode === "story" || savedMode === "race" || savedMode === "endless") mode = savedMode;
+      if (savedMode === "rush" || savedMode === "story" || savedMode === "race" || savedMode === "endless" || savedMode === "dboss") mode = savedMode;
     } catch (e) {}
     let rushBest = 0;
     try { rushBest = Number(localStorage.getItem("hdboc-rush-best")) || 0; } catch (e) {}
@@ -4437,6 +4532,8 @@
       if (live) drawDragonFire();
       if (live && mode === "race") drawRace();
       if (live) drawWeather();
+      if (live) drawDarkTwist();
+      twistLook();
 
       if (live) {
         comicText(String(score), W / 2, 70, 52, "#ffffff");
@@ -4449,6 +4546,8 @@
         if (P().turbo) active.push(boostTimer > 0 ? "🚀 TURBO x2!" : boostCool > 0 ? "🚀 " + Math.ceil(boostCool / 60) : "🚀 Ready! Tap twice");
         if (mode === "rush") comicText("👾 ROUND " + rushRound, W / 2, 105, 20, "#ff9ecf");
         if (mode === "endless") comicText("❤️".repeat(hearts) + "   ♾️ Bosses: " + endlessBeaten, W / 2, 105, 20, "#ff9ecf");
+        if (mode === "dboss") comicText("📆 " + todaysBoss().twist.name, W / 2, 105, 20, "#ff9ecf");
+        if (dbossWon) comicText("YOU WIN!", W / 2, H / 2 - 40, 60, "#f2c230");
         if (mode === "race" && raceSpin > 0) comicText("💫 SPIN OUT!", W / 2, 180, 22, "#ff9ecf");
         if (mode === "story") {
           const g = STORY[storyLevel].goal;
@@ -4473,6 +4572,11 @@
         if (mode === "rush") {
           comicText("BOSS RUSH", W / 2, 150, 52, "#ff9ecf");
           comicText("Bosses. Nonstop.", W / 2, 200, 30, "#ffffff");
+        } else if (mode === "dboss") {
+          const tb = todaysBoss();
+          comicText("DAILY BOSS", W / 2, 130, 48, "#ff9ecf");
+          comicText(INTROS[tb.boss].name, W / 2, 175, 28, "#ffffff");
+          comicText("Twist: " + tb.twist.name, W / 2, 210, 22, "#f2c230");
         } else if (mode === "endless") {
           comicText("ENDLESS", W / 2, 150, 54, "#ff9ecf");
           comicText("Bosses forever. 3 hearts.", W / 2, 200, 28, "#ffffff");
@@ -4493,6 +4597,7 @@
         if (mode === "story") comicText(storyUnlocked > STORY.length ? "🏆 You beat Story Mode!" : "Levels beaten: " + (storyUnlocked - 1) + " of " + STORY.length, W / 2, 470, 22, "#f2c230");
         else if (mode === "race") comicText("🏆 Races won: " + races.wins + "   🪙 Coins = speed boost!", W / 2, 470, 18, "#f2c230");
         else if (mode === "endless") comicText("Most bosses beaten: " + endlessBest, W / 2, 470, 22, "#f2c230");
+        else if (mode === "dboss") comicText(dbossBeatenToday() ? "✅ Beaten today! New boss tomorrow." : "🪙 Prize: " + DBOSS_PRIZE + " coins!", W / 2, 470, 22, "#f2c230");
         else comicText(mode === "rush" ? "Best Boss Rush: " + rushBest : "Best: " + best(), W / 2, 470, 22, "#f2c230");
         const next = nextLocked();
         if (next) comicText("Score 10 to unlock " + next.name + "!", W / 2, 510, 18, "#ffffff");
@@ -4506,12 +4611,18 @@
         comicText("+" + RACE_PRIZES[racePlace - 1] + " 🪙", W / 2, 310, 28, "#f2c230");
         comicText("🏆 Races won: " + races.wins, W / 2, 350, 22, "#ffffff");
         if (frame > 30) comicText("Tap to race again", W / 2, 420, 24, "#ffffff");
+      } else if (mode === "dboss" && dbossWon) {
+        comicText("YOU WIN!", W / 2, 190, 60, "#f2c230");
+        comicText(INTROS[todaysBoss().boss].name + " is beaten!", W / 2, 250, 26, "#ffffff");
+        comicText("Come back tomorrow for a new Daily Boss!", W / 2, 300, 18, "#f2c230");
+        if (frame > 30) comicText("Tap to fight again", W / 2, 400, 24, "#ffffff");
       } else {
         comicText("CRASH!", W / 2, 200, 60, "#d33a2c");
         comicText("Score: " + score, W / 2, 270, 32, "#ffffff");
         if (mode === "story") comicText(STORY[storyLevel].title, W / 2, 310, 22, "#f2c230");
         else if (mode === "rush") comicText("Round " + rushRound + " · Best Boss Rush: " + rushBest, W / 2, 310, 22, "#f2c230");
         else if (mode === "endless") comicText("♾️ Bosses beaten: " + endlessBeaten + " · Most: " + endlessBest, W / 2, 310, 22, "#f2c230");
+        else if (mode === "dboss") comicText("📆 " + INTROS[todaysBoss().boss].name + " · " + todaysBoss().twist.name, W / 2, 310, 20, "#f2c230");
         else comicText("Best with " + P().name + ": " + best(), W / 2, 310, 22, "#f2c230");
         if (frame > 30) comicText("Tap to play again", W / 2, 400, 24, "#ffffff");
         if (unlockedName && score >= 10) comicText("You unlocked " + unlockedName + "!", W / 2, 450, 22, "#f2c230");
@@ -4635,6 +4746,22 @@
     } catch (e) {}
     document.addEventListener("hdboc-secret", function () { earn("secret"); });
     checkCards(true);   // cards you already have (no "New card!" for those)
+
+    // The Daily Boss box on the page
+    function showDailyBoss() {
+      const tb = todaysBoss();
+      document.getElementById("dboss-text").textContent = INTROS[tb.boss].name + " + " + tb.twist.name;
+      const done = dbossBeatenToday();
+      document.getElementById("dboss-status").textContent = done ? "✅ Beaten! Come back tomorrow for a new one."
+        : tb.twist.about + " Prize: " + DBOSS_PRIZE + " 🪙";
+      document.getElementById("dboss-box").classList.toggle("done", done);
+    }
+    showDailyBoss();
+    document.getElementById("dboss-go").addEventListener("click", function () {
+      if (state === "playing" || state === "paused" || state === "scene") return;
+      document.querySelector('.mode-choice[data-mode="dboss"]').click();
+      canvas.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
 
     // ----- SECRET CODES -----
     // Type one in the box under the game. Make up your own!
