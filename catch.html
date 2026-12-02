@@ -38,6 +38,7 @@
 
     <canvas id="catch" width="400" height="560" aria-label="Catch the Poo game"></canvas>
     <p class="game-help">💩 Poo = 1 point &nbsp; ✨ Golden poo = 5 points &nbsp; 🔩 Drill = lose a ❤️<br>
+      ⭐ Power-ups: 🪣 <strong>Big Bucket</strong> (catch more!), ⏱️ <strong>Slow-Mo</strong>, 🛡️ <strong>Shield</strong> (blocks one drill)<br>
       Every 10 points = 1 coin 🪙 for the Coin Shop in the airplane game!</p>
   </section>
 
@@ -62,6 +63,15 @@
     let best = 0;
     try { best = Number(localStorage.getItem("hdboc-catch-best")) || 0; } catch (e) {}
 
+    // ----- POWER-UPS -----
+    // time = how long it lasts (60 = 1 second)
+    const POWERS = {
+      bucket: { icon: "🪣", name: "BIG BUCKET!", time: 480 },
+      slow:   { icon: "⏱️", name: "SLOW-MO!",    time: 360 },
+      shield: { icon: "🛡️", name: "SHIELD!",     time: 0 }   // lasts until a drill hits it
+    };
+    let bucketTimer = 0, slowTimer = 0, shield = false;
+
     function reset() {
       ant = { x: W / 2, w: 70 };
       things = [];   // falling poos and drills
@@ -71,6 +81,9 @@
       frame = 0;
       spawnClock = 0;
       coinsWon = 0;
+      bucketTimer = 0;
+      slowTimer = 0;
+      shield = false;
     }
     reset();
 
@@ -80,8 +93,13 @@
     function spawn() {
       const r = Math.random();
       const drillChance = Math.min(0.4, 0.15 + score / 200);
-      const kind = r < drillChance ? "drill" : r < drillChance + 0.07 ? "gold" : "poo";
-      things.push({ kind: kind, x: 24 + Math.random() * (W - 48), y: -20, vy: fallSpeed() * (0.8 + Math.random() * 0.4), spin: 0 });
+      let kind = r < drillChance ? "drill" : r < drillChance + 0.07 ? "gold" : "poo";
+      let power = null;
+      if (kind === "poo" && Math.random() < 0.06) {   // sometimes a power-up falls instead
+        kind = "power";
+        power = ["bucket", "slow", "shield"][Math.floor(Math.random() * 3)];
+      }
+      things.push({ kind: kind, power: power, x: 24 + Math.random() * (W - 48), y: -20, vy: fallSpeed() * (0.8 + Math.random() * 0.4), spin: 0 });
     }
 
     function update() {
@@ -90,22 +108,33 @@
       if (keys.ArrowLeft || keys.a) ant.x -= 7;
       if (keys.ArrowRight || keys.d) ant.x += 7;
       if (pointerX !== null) ant.x += (pointerX - ant.x) * 0.3;
+      ant.w = bucketTimer > 0 ? 120 : 70;   // the Big Bucket makes Pooant catch WIDER
       ant.x = Math.max(ant.w / 2, Math.min(W - ant.w / 2, ant.x));
+      if (bucketTimer > 0) bucketTimer--;
+      if (slowTimer > 0) slowTimer--;
 
       // New things to catch
       spawnClock++;
       if (spawnClock >= Math.max(18, 48 - score / 3)) { spawnClock = 0; spawn(); }
 
       things.forEach(function (t) {
-        t.y += t.vy;
+        t.y += t.vy * (slowTimer > 0 ? 0.45 : 1);   // Slow-Mo!
         t.spin += 0.2;
         // Did Pooant catch it?
         if (!t.done && t.y > FLOOR - 75 && t.y < FLOOR - 20 && Math.abs(t.x - ant.x) < ant.w / 2 + 8) {
           t.done = true;
-          if (t.kind === "drill") {
+          if (t.kind === "drill" && shield) {
+            shield = false;   // the shield blocks it!
+            pops.push({ x: t.x, y: t.y, t: 40, text: "BLOCKED! 🛡️" });
+          } else if (t.kind === "drill") {
             lives--;
             pops.push({ x: t.x, y: t.y, t: 40, text: "OUCH! 💔" });
             if (lives <= 0) gameOver();
+          } else if (t.kind === "power") {
+            if (t.power === "bucket") bucketTimer = POWERS.bucket.time;
+            else if (t.power === "slow") slowTimer = POWERS.slow.time;
+            else shield = true;
+            pops.push({ x: t.x, y: t.y - 10, t: 50, text: POWERS[t.power].name });
           } else {
             const pts = t.kind === "gold" ? 5 : 1;
             score += pts;
@@ -115,7 +144,7 @@
         // A poo hit the ground: SPLAT (no points)
         if (!t.done && t.y > FLOOR) {
           t.done = true;
-          if (t.kind !== "drill") pops.push({ x: t.x, y: FLOOR - 10, t: 25, text: "splat" });
+          if (t.kind === "poo" || t.kind === "gold") pops.push({ x: t.x, y: FLOOR - 10, t: 25, text: "splat" });
         }
       });
       things = things.filter(function (t) { return !t.done; });
@@ -183,7 +212,32 @@
       ctx.strokeRect(-14, -5, 6, 10);
       ctx.restore();
     }
+    // A falling power-up: a glowing star bubble with its picture inside
+    function drawPower(t) {
+      ctx.fillStyle = "rgba(255, 246, 168, 0.85)";
+      ctx.strokeStyle = "#111";
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(t.x, t.y, 18 + Math.sin(t.spin) * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      emoji(POWERS[t.power].icon, t.x, t.y + 1, 20);
+    }
     function drawAnt() {
+      // The Big Bucket: a big bucket Pooant holds over his head
+      if (bucketTimer > 0) {
+        ctx.fillStyle = "#8f99a4";
+        ctx.strokeStyle = "#111";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ant.x - 60, FLOOR - 100); ctx.lineTo(ant.x + 60, FLOOR - 100);
+        ctx.lineTo(ant.x + 46, FLOOR - 70); ctx.lineTo(ant.x - 46, FLOOR - 70); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+      }
+      // The shield: a bubble around him
+      if (shield) {
+        ctx.strokeStyle = "rgba(90, 209, 255, 0.9)";
+        ctx.fillStyle = "rgba(90, 209, 255, 0.18)";
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(ant.x, FLOOR - 45, 58, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
       const h = 90, w = h * POOANT.w / POOANT.h;
       if (PIC.complete && PIC.naturalWidth) {
         ctx.drawImage(PIC, POOANT.x, POOANT.y, POOANT.w, POOANT.h, ant.x - w / 2, FLOOR - h, w, h);
@@ -213,9 +267,16 @@
       }
       things.forEach(function (t) {
         if (t.kind === "drill") drawDrill(t);
+        else if (t.kind === "power") drawPower(t);
         else drawPoo(t.x, t.y, t.kind === "gold");
       });
       drawAnt();
+      // Power-ups that are on right now
+      const on = [];
+      if (bucketTimer > 0) on.push("🪣 " + Math.ceil(bucketTimer / 60));
+      if (slowTimer > 0) on.push("⏱️ " + Math.ceil(slowTimer / 60));
+      if (shield) on.push("🛡️");
+      if (on.length) text(on.join("   "), W / 2, 125, 18, "#ffffff");
       pops.forEach(function (p) { text(p.text, p.x, p.y, 18, "#f2c230"); });
       text(String(score), W / 2, 60, 46, "#ffffff");
       text("❤️".repeat(Math.max(0, lives)), W / 2, 95, 20, "#ffffff");

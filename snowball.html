@@ -31,15 +31,25 @@
 
   <!-- SNOWBALL FIGHT -->
   <section>
-    <a class="back" href="game.html">&larr; Back to the game</a>
+    <a class="back" href="arcade.html">&larr; Back to the Arcade</a>
     <h2>❄️ Snowball Fight!</h2>
     <p class="peek-intro">Barry and Lou are hiding behind the snow forts. When they pop up, click or tap them to throw a snowball!
       Be quick, or they'll throw one back at you. Hit Biscuit 🐶 for 3 points!</p>
 
     <div class="snowball-game">
       <canvas id="snow" width="600" height="450" aria-label="Snowball fight game. Click or tap the characters when they pop up."></canvas>
-      <p class="hint">❤️ You have 3 hearts. If a snowball is coming at you, click it to block it!
+      <!-- 1 or 2 players -->
+      <div class="mode-picker" role="radiogroup" aria-label="How many players">
+        <button type="button" class="mode-choice" data-players="1" role="radio">👤 1 Player</button>
+        <button type="button" class="mode-choice" data-players="2" role="radio">👥 2 Players</button>
+      </div>
+      <p class="hint" id="hint-1p">❤️ You have 3 hearts. If a snowball is coming at you, click it to block it!
         Every 3 points = 1 coin for the <a href="game.html">Paper Airplane Game</a>.</p>
+      <p class="hint" id="hint-2p" hidden>👥 <strong>2 players, 1 keyboard!</strong>
+        🔴 <strong>Player 1:</strong> W A S D to aim, <strong>Space</strong> to throw.
+        🔵 <strong>Player 2:</strong> arrow keys to aim, <strong>Enter</strong> to throw.<br>
+        Hit the characters for points. If a snowball flies at YOUR side, throw at it to block it, or lose 2 points!
+        Most points in 60 seconds wins. 🏆</p>
     </div>
   </section>
 
@@ -85,6 +95,19 @@
     let best = 0;
     try { best = Number(localStorage.getItem("hdboc-snowball-best")) || 0; } catch (e) {}
 
+    // ----- 2 PLAYERS -----
+    let players = 1;
+    try { if (localStorage.getItem("hdboc-snowball-players") === "2") players = 2; } catch (e) {}
+    const AIM_SPEED = 6;
+    let aims = [];    // the 2 crosshairs
+    let scores = [0, 0];
+    let held = {};    // keys being held down
+    function resetAims() {
+      aims = [{ x: W * 0.3, y: 200, color: "#ff5a5a" }, { x: W * 0.7, y: 200, color: "#5a9dff" }];
+      scores = [0, 0];
+    }
+    resetAims();
+
     // Falling snow (same spots every time)
     const FLAKES = [];
     for (let i = 0; i < 60; i++) FLAKES.push({ x: (i * 97) % W, y: (i * 61) % H, s: 1 + (i % 3) });
@@ -116,10 +139,12 @@
       state = "playing";
       frame = 0; score = 0; hearts = HEARTS; timeLeft = GAME_TIME;
       up = []; throws = []; incoming = []; splats = []; pops = []; screenSplat = 0; nextPop = 40;
+      resetAims();
     }
     function endGame() {
       state = "over";
       frame = 0;
+      if (players === 2) { sound.end(); return; }   // 2-player games don't give coins
       coinsWon = Math.floor(score / 3);
       try {
         const wallet = Number(localStorage.getItem("hdboc-wallet")) || 0;
@@ -145,6 +170,18 @@
       frame++;
       timeLeft = GAME_TIME - Math.floor(frame / 60);
       if (timeLeft <= 0) { endGame(); return; }
+      if (players === 2) {
+        const moves = [["KeyA", "KeyD", "KeyW", "KeyS"], ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]];
+        aims.forEach(function (a, i) {
+          const k = moves[i];
+          if (held[k[0]]) a.x -= AIM_SPEED;
+          if (held[k[1]]) a.x += AIM_SPEED;
+          if (held[k[2]]) a.y -= AIM_SPEED;
+          if (held[k[3]]) a.y += AIM_SPEED;
+          a.x = Math.max(10, Math.min(W - 10, a.x));
+          a.y = Math.max(60, Math.min(H - 10, a.y));
+        });
+      }
       nextPop--;
       const hard = Math.min(1, frame / (GAME_TIME * 60));
       if (nextPop <= 0 && up.length < 3) { popUp(); nextPop = Math.round(70 - hard * 35 + Math.random() * 20); }
@@ -155,7 +192,7 @@
         // Time's up! If they can throw, here comes a snowball...
         if (u.who.throws && !u.threw) {
           u.threw = true;
-          incoming.push({ x: FORTS[u.fort], y: FORT_TOP - 40, t: 0 });
+          incoming.push({ x: FORTS[u.fort], y: FORT_TOP - 40, t: 0, target: players === 2 ? (Math.random() < 0.5 ? 0 : 1) : -1 });
         }
         u.h -= 0.12;
         if (u.h <= 0) u.gone = true;
@@ -175,6 +212,7 @@
           if (got) {
             got.hit = true;
             score += got.who.points;
+            if (s.who !== undefined) scores[s.who] += got.who.points;
             pops.push({ x: s.tx, y: s.ty - 20, t: 40, text: "+" + got.who.points });
             sound.hit();
           }
@@ -186,7 +224,13 @@
       // Snowballs flying at you: they get BIGGER as they come closer
       incoming.forEach(function (b) {
         b.t++;
-        if (b.t >= 55 && !b.blocked) {
+        if (b.t >= 55 && !b.blocked && players === 2) {
+          // SPLAT on one player's side: they lose 2 points
+          b.done = true;
+          scores[b.target] = Math.max(0, scores[b.target] - 2);
+          pops.push({ x: b.target === 0 ? W * 0.25 : W * 0.75, y: H / 2, t: 50, text: "SPLAT! -2" });
+          sound.ouch();
+        } else if (b.t >= 55 && !b.blocked) {
           b.done = true;
           hearts--;
           screenSplat = 70;
@@ -205,7 +249,8 @@
     // Where an incoming snowball is on the screen right now
     function incomingSpot(b) {
       const k = b.t / 55;
-      return { x: b.x + (W / 2 - b.x) * k, y: b.y + (H / 2 - b.y) * k - Math.sin(k * Math.PI) * 60, r: 8 + k * 60 };
+      const endX = b.target === 0 ? W * 0.25 : b.target === 1 ? W * 0.75 : W / 2;   // in 2-player, it flies at one side
+      return { x: b.x + (endX - b.x) * k, y: b.y + (H / 2 - b.y) * k - Math.sin(k * Math.PI) * 60, r: 8 + k * 60 };
     }
     // The box around the part of a character you can see
     function popperBox(u) {
@@ -287,12 +332,26 @@
       // your snowballs (they fly up from the bottom)
       throws.forEach(function (s) {
         const k = s.t / 14;
-        snowball(W / 2 + (s.tx - W / 2) * k, H + 10 + (s.ty - H - 10) * k - Math.sin(k * Math.PI) * 70, 14 - k * 6);
+        const fromX = s.who === 0 ? W * 0.2 : s.who === 1 ? W * 0.8 : W / 2;
+        snowball(fromX + (s.tx - fromX) * k, H + 10 + (s.ty - H - 10) * k - Math.sin(k * Math.PI) * 70, 14 - k * 6);
       });
+      // 2-player crosshairs
+      if (players === 2 && state === "playing") {
+        aims.forEach(function (a, i) {
+          ctx.strokeStyle = a.color;
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(a.x, a.y, 16, 0, Math.PI * 2);
+          ctx.moveTo(a.x - 24, a.y); ctx.lineTo(a.x - 8, a.y); ctx.moveTo(a.x + 8, a.y); ctx.lineTo(a.x + 24, a.y);
+          ctx.moveTo(a.x, a.y - 24); ctx.lineTo(a.x, a.y - 8); ctx.moveTo(a.x, a.y + 8); ctx.lineTo(a.x, a.y + 24);
+          ctx.stroke();
+          comicText(i === 0 ? "P1" : "P2", a.x, a.y - 28, 16, a.color);
+        });
+      }
       incoming.forEach(function (b) {
         const sp = incomingSpot(b);
         snowball(sp.x, sp.y, sp.r);
-        if (Math.floor(b.t / 6) % 2 === 0) comicText("CLICK TO BLOCK!", sp.x, sp.y - sp.r - 8, 16, "#ff5a5a");
+        if (Math.floor(b.t / 6) % 2 === 0) comicText(b.target === 0 ? "P1, BLOCK IT!" : b.target === 1 ? "P2, BLOCK IT!" : "CLICK TO BLOCK!",
+                                                     sp.x, sp.y - sp.r - 8, 16, b.target === 1 ? "#5a9dff" : "#ff5a5a");
       });
       pops.forEach(function (p) { comicText(p.text, p.x, p.y, 26, "#f2c230"); });
 
@@ -308,14 +367,29 @@
       }
 
       // score, time, hearts
-      if (state === "playing") {
+      if (state === "playing" && players === 2) {
+        comicText("🔴 P1: " + scores[0], 90, 40, 24, "#ff5a5a");
+        comicText("⏰ " + timeLeft, W / 2, 40, 24, timeLeft <= 10 ? "#ff5a5a" : "#ffffff");
+        comicText("🔵 P2: " + scores[1], W - 90, 40, 24, "#5a9dff");
+      } else if (state === "playing") {
         comicText("Score: " + score, 90, 40, 24, "#ffffff");
         comicText("⏰ " + timeLeft, W / 2, 40, 24, timeLeft <= 10 ? "#ff5a5a" : "#ffffff");
         comicText("❤️".repeat(Math.max(0, hearts)) + "🤍".repeat(HEARTS - Math.max(0, hearts)), W - 80, 40, 22, "#ffffff");
       } else {
         ctx.fillStyle = "rgba(15, 42, 74, 0.55)";
         ctx.fillRect(0, 0, W, H);
-        if (state === "start") {
+        if (state === "start" && players === 2) {
+          comicText("2-PLAYER SNOWBALL FIGHT!", W / 2, 130, 38, "#ffffff");
+          comicText("🔴 P1: W A S D + Space", W / 2, 185, 22, "#ff5a5a");
+          comicText("🔵 P2: Arrows + Enter", W / 2, 220, 22, "#5a9dff");
+          comicText("Press Space or Enter to start", W / 2, 290, 26, "#f2c230");
+        } else if (state === "over" && players === 2) {
+          const win = scores[0] > scores[1] ? 0 : scores[1] > scores[0] ? 1 : -1;
+          comicText(win === 0 ? "🔴 PLAYER 1 WINS!" : win === 1 ? "🔵 PLAYER 2 WINS!" : "IT'S A TIE!", W / 2, 150, 44,
+                    win === 0 ? "#ff5a5a" : win === 1 ? "#5a9dff" : "#ffffff");
+          comicText("🔴 " + scores[0] + "   vs   🔵 " + scores[1], W / 2, 210, 32, "#ffffff");
+          if (frame > 40) comicText("Press Space or Enter to play again", W / 2, 290, 22, "#f2c230");
+        } else if (state === "start") {
           comicText("SNOWBALL FIGHT!", W / 2, 150, 48, "#ffffff");
           comicText("Tap the characters when they pop up", W / 2, 205, 22, "#ffffff");
           comicText("Tap or press Space to start", W / 2, 270, 26, "#f2c230");
@@ -338,6 +412,7 @@
       e.preventDefault();
       if (state === "start") { start(); return; }
       if (state === "over") { if (frame > 40) start(); return; }
+      if (players === 2) return;   // in 2-player, you use the keyboard
       const p = spot(e);
       // Did you click a snowball that's coming at you? Block it!
       for (const b of incoming) {
@@ -355,12 +430,66 @@
       throws.push({ tx: p.x, ty: p.y, t: 0 });
       sound.throw();
     });
+    // A 2-player throw at that player's crosshair
+    function throwAt(i) {
+      const a = aims[i];
+      // Blocking a snowball flying at you?
+      for (const b of incoming) {
+        if (b.target !== i) continue;
+        const sp = incomingSpot(b);
+        const dx = a.x - sp.x, dy = a.y - sp.y;
+        if (dx * dx + dy * dy < (sp.r + 16) * (sp.r + 16)) {
+          b.blocked = true;
+          scores[i] += 1;
+          pops.push({ x: sp.x, y: sp.y, t: 40, text: "Blocked! +1" });
+          splats.push({ x: sp.x, y: sp.y, t: 30 });
+          sound.block();
+          return;
+        }
+      }
+      throws.push({ tx: a.x, ty: a.y, t: 0, who: i });
+      sound.throw();
+    }
+    const GAME_KEYS = ["Space", "Enter", "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
     document.addEventListener("keydown", function (e) {
-      if (e.code === "Space" && state !== "playing" && (state === "start" || frame > 40)) {
+      if (players === 2 && GAME_KEYS.indexOf(e.code) >= 0) e.preventDefault();   // don't scroll the page
+      held[e.code] = true;
+      const go = e.code === "Space" || (players === 2 && (e.code === "Enter" || e.code === "NumpadEnter"));
+      if (go && state !== "playing" && (state === "start" || frame > 40)) {
         e.preventDefault();
         start();
+        return;
+      }
+      if (players === 2 && state === "playing" && !e.repeat) {
+        if (e.code === "Space") throwAt(0);
+        if (e.code === "Enter" || e.code === "NumpadEnter") throwAt(1);
       }
     });
+    document.addEventListener("keyup", function (e) { held[e.code] = false; });
+
+    // 1 or 2 players
+    const playerButtons = document.querySelectorAll("[data-players]");
+    function showPlayers() {
+      playerButtons.forEach(function (b) {
+        const on = Number(b.dataset.players) === players;
+        b.classList.toggle("selected", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+      document.getElementById("hint-1p").hidden = players === 2;
+      document.getElementById("hint-2p").hidden = players === 1;
+    }
+    playerButtons.forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (state === "playing") return;
+        players = Number(b.dataset.players);
+        try { localStorage.setItem("hdboc-snowball-players", String(players)); } catch (e) {}
+        state = "start";
+        frame = 0;
+        showPlayers();
+        b.blur();   // so Space doesn't press the button again
+      });
+    });
+    showPlayers();
 
     function loop() {
       update();
