@@ -3100,3 +3100,52 @@ tr.sold-out td {
   text-align: center;
   margin-top: 20px;
 }
+
+/* ===== MY TOP 5 (stats page) ===== */
+.top5 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.top5-card {
+  padding: 12px 16px;
+  border: 3px solid var(--text);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.top5-card h4 {
+  margin: 0 0 8px;
+  font-size: 19px;
+  text-align: center;
+}
+.top5-card ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.top5-card li {
+  display: grid;
+  grid-template-columns: 30px auto 1fr;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0;
+  border-top: 1px dashed rgba(128, 128, 128, 0.5);
+}
+.top5-card li:first-child {
+  border-top: none;
+}
+.top5-card li strong {
+  font-size: 18px;
+}
+.top5-card li small {
+  text-align: right;
+  font-size: 13px;
+  color: var(--gray);
+}
+.top5-empty {
+  margin: 0;
+  text-align: center;
+  color: var(--gray);
+}

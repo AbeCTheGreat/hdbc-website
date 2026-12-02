@@ -44,6 +44,10 @@
     <div class="stats" id="boss-stats"></div>
     <h3 class="stats-section">✈️ Best Score With Each Plane</h3>
     <div class="stats" id="plane-stats"></div>
+
+    <!-- MY TOP 5: your best games in each mode -->
+    <h3 class="stats-section">🥇 My Top 5</h3>
+    <div class="top5" id="top5"></div>
   </section>
 
   <!-- BOTTOM BAR -->
@@ -82,6 +86,7 @@
       } catch (e) { return fallback; }
     }
     const stats = load("hdboc-stats", {});
+    const top5 = load("hdboc-top", {});
     const bests = load("hdboc-bests", {});
     const badges = load("hdboc-badges", {});
     const missions = load("hdboc-missions", {});
@@ -144,6 +149,46 @@
     tiles("plane-stats", Object.keys(PLANES).map(function (id) {
       return ["✈️", bests[id] || 0, PLANES[id] + (planes[id] ? " (" + planes[id] + " games)" : "")];
     }));
+
+    // ----- MY TOP 5 -----
+    (function () {
+      const box = document.getElementById("top5");
+      [["normal", "✈️ Normal", "Score"], ["rush", "👾 Boss Rush", "Score"], ["endless", "♾️ Endless", "Bosses"]].forEach(function (m) {
+        const card = document.createElement("div");
+        card.className = "top5-card";
+        const h = document.createElement("h4");
+        h.textContent = m[1];
+        card.appendChild(h);
+        const list = top5[m[0]] || [];
+        if (!list.length) {
+          const p = document.createElement("p");
+          p.className = "top5-empty";
+          p.textContent = "No games yet. Go play!";
+          card.appendChild(p);
+        } else {
+          const ol = document.createElement("ol");
+          list.forEach(function (e, i) {
+            const li = document.createElement("li");
+            const medal = document.createElement("span");
+            medal.className = "top5-medal";
+            medal.textContent = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣"][i];
+            const v = document.createElement("strong");
+            v.textContent = e.v + (m[0] === "endless" ? (e.v === 1 ? " boss" : " bosses") : "");
+            const when = document.createElement("small");
+            let date = "Earlier";
+            if (e.d) {
+              const p = e.d.split("-").map(Number);
+              date = new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+            }
+            when.textContent = (e.p && m[0] === "normal" ? e.p + " · " : "") + date;
+            li.append(medal, v, when);
+            ol.appendChild(li);
+          });
+          card.appendChild(ol);
+        }
+        box.appendChild(card);
+      });
+    })();
   </script>
 
 </body>

@@ -337,6 +337,7 @@
     let space = 0;   // the secret level: 0 = not yet, 1 = all the way in OUTER SPACE
     let snowman, snowballs, snowDone;   // the winter boss (at 75 points)
     let shield = false, safeTimer = 0;  // the snowball shield power-up
+    let shieldGifts = 0;   // Starter Shield level 2 and 3: extra shields at 50 and 100 points
     let rushRound = 1, rushStep = 0, rushWait = 0;   // Boss Rush mode
     let hearts = 3, endlessBeaten = 0, endlessLast = "";   // Endless mode: 3 hearts, bosses forever
     let dbossStarted = false, dbossWon = false, dbossEnd = 0;   // Daily Boss mode
@@ -716,8 +717,12 @@
       { id: "magnet", icon: "🧲", name: "Super Magnet", about: "Pulls coins from farther away", prices: [20, 40, 70] },
       { id: "time",   icon: "⏱️", name: "Long Power-ups", about: "Magnet and slow-mo last 2 sec longer", prices: [20, 40, 70] },
       { id: "turbo",  icon: "🚀", name: "Turbo Tank",   about: "Turbo Dart boosts last 1 sec longer", prices: [25, 50, 80] },
-      { id: "luck",   icon: "🍀", name: "Lucky Charm",  about: "Power-ups show up more often", prices: [30, 60, 90] }
+      { id: "luck",   icon: "🍀", name: "Lucky Charm",  about: "Power-ups show up more often", prices: [30, 60, 90] },
+      { id: "shield", icon: "🛡️", name: "Starter Shield", about: "Start with a shield. Level 2 and 3: get another at 50 and 100 points!", prices: [30, 60, 90] },
+      { id: "piggy",  icon: "🐷", name: "Piggy Bank",   about: "Bonus coins (+3, +6, +10) every game you score 10+", prices: [25, 50, 80] },
+      { id: "heart",  icon: "❤️", name: "Extra Heart",  about: "Start Endless mode with more hearts", prices: [30, 60, 100] }
     ];
+    const PIGGY = [0, 3, 6, 10];   // bonus coins for each Piggy Bank level
     let upgrades = {};
     try { upgrades = JSON.parse(localStorage.getItem("hdboc-upgrades")) || {}; } catch (e) { upgrades = {}; }
     function up(id) { return upgrades[id] || 0; }   // what level an upgrade is (0 to 3)
@@ -1197,7 +1202,7 @@
       if (mode === "endless") {
         endlessBeaten++;
         toasts.push({ text: "♾️ Boss #" + endlessBeaten + " beaten!", t: 130 });
-        if (endlessBeaten % 3 === 0 && hearts < 5) { hearts++; toasts.push({ text: "❤️ +1 heart!", t: 130 }); }
+        if (endlessBeaten % 3 === 0 && hearts < 5 + up("heart")) { hearts++; toasts.push({ text: "❤️ +1 heart!", t: 130 }); }
       }
       // Your fastest win (it shows in the Boss Trophy Room)
       const secs = Math.round((frame - fightStart) / 6) / 10;
@@ -1454,7 +1459,8 @@
       banditCaught = false;
       ammo = [];
       throws = [];
-      shield = false;
+      shield = mode !== "race" && up("shield") >= 1;   // Starter Shield upgrade
+      shieldGifts = 0;
       safeTimer = 0;
       bossIntro = null;
       wasFight = false;
@@ -1466,7 +1472,7 @@
         bossDone = true; copsDone = true; antisDone = true; snowDone = true;
         ghostData = null;   // no ghost in Boss Rush
       }
-      hearts = 3;
+      hearts = 3 + up("heart");   // Extra Heart upgrade
       endlessBeaten = 0;
       endlessLast = "";
       dbossStarted = false;
@@ -1758,6 +1764,15 @@
         bossIntro.t--;
         if (bossIntro.t <= 0) bossIntro = null;
         return;
+      }
+      // Starter Shield upgrade: a free shield at 50 points (level 2) and 100 points (level 3)
+      if (mode !== "race" && shieldGifts < up("shield") - 1 && score >= (shieldGifts + 1) * 50) {
+        shieldGifts++;
+        if (!shield) {
+          shield = true;
+          pops.push({ x: plane.x, y: plane.y - 24, t: 60, text: "🛡️ Free shield!" });
+          play("powerup");
+        }
       }
       clouds.forEach(function (c) {
         c.x -= 0.4 * c.s;
@@ -3038,8 +3053,45 @@
       }
     }
 
+    // ----- MY TOP 5 -----
+    // Your 5 best games in Normal, Boss Rush and Endless (the Stats page shows them)
+    let top5 = null;
+    try { top5 = JSON.parse(localStorage.getItem("hdboc-top")); } catch (e) { top5 = null; }
+    if (!top5) {
+      // First time: start the lists with the records you already have
+      top5 = { normal: [], rush: [], endless: [] };
+      Object.keys(bests).forEach(function (id) {
+        if (bests[id] > 0 && PLANES[id]) top5.normal.push({ v: bests[id], d: "", p: PLANES[id].name });
+      });
+      top5.normal.sort(function (a, b) { return b.v - a.v; });
+      top5.normal = top5.normal.slice(0, 5);
+      if (rushBest > 0) top5.rush.push({ v: rushBest, d: "", p: "" });
+      if (endlessBest > 0) top5.endless.push({ v: endlessBest, d: "", p: "" });
+      try { localStorage.setItem("hdboc-top", JSON.stringify(top5)); } catch (e) {}
+    }
+    let lastRank = 0, lastPiggy = 0;
+    // Adds a game to a list. Gives back its place (1 to 5), or 0 if it didn't make the Top 5.
+    function addTop(kind, value) {
+      if (!(value > 0)) return 0;
+      const list = top5[kind] || (top5[kind] = []);
+      const entry = { v: value, d: todayText(), p: P().name };
+      list.push(entry);
+      list.sort(function (a, b) { return b.v - a.v; });
+      top5[kind] = list.slice(0, 5);
+      try { localStorage.setItem("hdboc-top", JSON.stringify(top5)); } catch (e) {}
+      return top5[kind].indexOf(entry) + 1;
+    }
+
     function crash() {
       state = "over";
+      lastRank = mode === "normal" ? addTop("normal", score) : mode === "rush" ? addTop("rush", score) :
+                 mode === "endless" ? addTop("endless", endlessBeaten) : 0;
+      // Piggy Bank upgrade: bonus coins for a good game
+      lastPiggy = score >= 10 ? PIGGY[up("piggy")] : 0;
+      if (lastPiggy) {
+        wallet += lastPiggy;
+        try { localStorage.setItem("hdboc-wallet", String(wallet)); } catch (e) {}
+      }
       addGameToStats();
       play("crash");
       saveGhost();
@@ -4624,7 +4676,9 @@
         else if (mode === "endless") comicText("♾️ Bosses beaten: " + endlessBeaten + " · Most: " + endlessBest, W / 2, 310, 22, "#f2c230");
         else if (mode === "dboss") comicText("📆 " + INTROS[todaysBoss().boss].name + " · " + todaysBoss().twist.name, W / 2, 310, 20, "#f2c230");
         else comicText("Best with " + P().name + ": " + best(), W / 2, 310, 22, "#f2c230");
-        if (frame > 30) comicText("Tap to play again", W / 2, 400, 24, "#ffffff");
+        if (lastRank) comicText((lastRank === 1 ? "🥇 NEW #1 GAME!" : "🏅 #" + lastRank + " on your Top 5!"), W / 2, 345, 22, "#ffffff");
+        if (lastPiggy) comicText("🐷 Piggy Bank: +" + lastPiggy + " 🪙", W / 2, 372, 18, "#f2c230");
+        if (frame > 30) comicText("Tap to play again", W / 2, 410, 24, "#ffffff");
         if (unlockedName && score >= 10) comicText("You unlocked " + unlockedName + "!", W / 2, 450, 22, "#f2c230");
       }
     }
