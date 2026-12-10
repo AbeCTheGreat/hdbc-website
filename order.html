@@ -41,9 +41,9 @@
       <p><strong>How ordering works:</strong></p>
       <ol class="steps">
         <li>Type how many of each thing you want. Your total adds up by itself.</li>
-        <li>Pick the date you want to get your order (Mondays, Wednesdays, or Fridays).</li>
+        <li>Pick the date you want to get your order (Mondays or Wednesdays), and how you want to get it.</li>
         <li>Click <strong>Order these</strong>. Our order form opens with your items and date already filled in.</li>
-        <li>Add your name, classroom, and age, then click Submit.</li>
+        <li>Add your name, classroom, and age (and your address if you picked delivery), then click Submit.</li>
       </ol>
 
       <!-- ORDER CALCULATOR
@@ -111,17 +111,36 @@
         <tr><td>Sky Fin+ (paper airplane) <span class="new-tag">NEW!</span></td><td>$1.10</td>
             <td><input class="qty" id="qty-skyfinplus" type="number" min="0" max="20" value="0" aria-label="How many Sky Fin+"
                  data-price="1.1" data-option="Sky Fin+ (paper airplane) - $1.10" data-name="Sky Fin+"></td></tr>
+        <!-- 3D PRINTS -->
+        <tr class="combo-row"><td><strong>3D Combo: dragon + cone fidget</strong> <span class="save">Save $2!</span></td><td>$10</td>
+            <td><input class="qty" id="qty-3dcombo" type="number" min="0" max="20" value="0" aria-label="How many 3D Combos"
+                 data-price="10" data-option="3D Combo: dragon + cone fidget - $10" data-name="3D Combo"></td></tr>
+        <tr><td>Glow-in-the-Dark Dragon (3D print) <span class="new-tag">NEW!</span></td><td>$8</td>
+            <td><input class="qty" id="qty-dragon" type="number" min="0" max="20" value="0" aria-label="How many Glow-in-the-Dark Dragons"
+                 data-price="8" data-option="Glow-in-the-Dark Dragon (3D print) - $8" data-name="Glow Dragon"></td></tr>
+        <tr><td>Cone Fidget (3D print) <span class="new-tag">NEW!</span></td><td>$4</td>
+            <td><input class="qty" id="qty-cone" type="number" min="0" max="20" value="0" aria-label="How many Cone Fidgets"
+                 data-price="4" data-option="Cone Fidget (3D print) - $4" data-name="Cone Fidget"></td></tr>
+        <tr id="delivery-row" hidden><td>🚚 Delivery</td><td>$1</td><td></td></tr>
         <tr class="total-row"><td colspan="2">Total</td><td id="total">$0.00</td></tr>
       </table>
       <!-- Shows up if someone picks all 5 comics one by one -->
+      <p class="combo-hint" id="combo-3d-hint" hidden>💡 You picked a dragon AND a cone fidget! Get the <strong>3D Combo</strong> instead and save $2.</p>
       <p class="combo-hint" id="combo-hint" hidden>💡 You picked all 5 comics! Get the <strong>Comic Combo</strong> instead and save $2.</p>
 
       <!-- PICKUP DATE: a calendar. The script below blocks weekends and past days. -->
       <p class="day-picker">
-        <label for="pickup-day"><strong>Pickup day: Mon, Wed, or Fri (after school, by the spider web):</strong></label>
+        <label for="pickup-day"><strong>Day: Monday or Wednesday:</strong></label>
         <input type="date" id="pickup-day">
       </p>
-      <p class="hint" id="day-hint" hidden>Pickups are only on Mondays, Wednesdays, and Fridays. Please pick a different date.</p>
+      <!-- HOW DO YOU WANT IT? Delivery adds $1 to the total -->
+      <fieldset class="get-it">
+        <legend><strong>How do you want to get it?</strong></legend>
+        <label><input type="radio" name="get-it" value="Pickup by the spider web (after school)" data-extra="0" checked> 🕸️ Pickup by the spider web, after school (free)</label>
+        <label><input type="radio" name="get-it" value="Delivery (+$1)" data-extra="1"> 🚚 Delivery to your house (+$1)</label>
+      </fieldset>
+      <p class="hint" id="deliver-hint" hidden>🚚 Type your address in the order form after you click <strong>Order these</strong>.</p>
+      <p class="hint" id="day-hint" hidden>Pickups are only on Mondays and Wednesdays. Please pick a different date.</p>
       <p class="hint"><strong>Pay CASH when you get your order.</strong></p>
       <p class="hint">🎟️ Ask for a <strong>punch card</strong> at pickup: buy 5 planes, get your 6th plane FREE! Questions? See the <a href="faq.html">FAQ</a>.</p>
 
@@ -169,8 +188,8 @@
       if (value === "") { dayHint.hidden = true; return ""; }
       const parts = value.split("-");
       const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-      const weekday = date.getDay();   // 0 = Sunday, 1 = Monday, 3 = Wednesday, 5 = Friday
-      const ok = (weekday === 1 || weekday === 3 || weekday === 5) && value >= daySelect.min && value <= daySelect.max;
+      const weekday = date.getDay();   // 0 = Sunday, 1 = Monday, 3 = Wednesday
+      const ok = (weekday === 1 || weekday === 3) && value >= daySelect.min && value <= daySelect.max;
       dayHint.hidden = ok;
       return ok ? value : "";
     }
@@ -210,6 +229,15 @@
         return Number(document.getElementById(id).value) > 0;
       });
       document.getElementById("combo-hint").hidden = !eachComic;
+      // Same idea for the 3D prints
+      document.getElementById("combo-3d-hint").hidden = !(Number(document.getElementById("qty-dragon").value) > 0 && Number(document.getElementById("qty-cone").value) > 0);
+
+      // Delivery costs $1 extra (only if they picked something)
+      const getIt = document.querySelector("input[name=get-it]:checked");
+      const extra = lines.length > 0 ? Number(getIt.dataset.extra) : 0;
+      total += extra;
+      document.getElementById("delivery-row").hidden = extra === 0;
+      document.getElementById("deliver-hint").hidden = getIt.dataset.extra === "0";
 
       // toFixed(2) shows money with 2 digits after the dot, like $3.50
       totalText.textContent = "$" + total.toFixed(2);
@@ -223,7 +251,7 @@
         button.removeAttribute("href");
         hint.hidden = false;
       } else {
-        params.append(HOW_MANY, lines.join(", ") + " (Total: $" + total.toFixed(2) + ")");
+        params.append(HOW_MANY, lines.join(", ") + " - " + getIt.value + " (Total: $" + total.toFixed(2) + ")");
         params.append(PICKUP_DAY, day);
         button.classList.remove("disabled");
         button.href = FORM + "?" + params.toString();
@@ -233,6 +261,7 @@
 
     boxes.forEach(function (box) { box.addEventListener("input", update); });
     daySelect.addEventListener("change", update);
+    document.querySelectorAll("input[name=get-it]").forEach(function (r) { r.addEventListener("change", update); });
     daySelect.addEventListener("input", update);
     ["pc-comic", "pc-plane1", "pc-plane2"].forEach(function (id) {
       document.getElementById(id).addEventListener("change", update);

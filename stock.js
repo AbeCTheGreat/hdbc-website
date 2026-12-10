@@ -15,7 +15,9 @@ const STOCK = {
   "Original":         "in stock",
   "Looper":           "in stock",
   "Sky Fin":          "in stock",
-  "Sky Fin+":         "in stock"
+  "Sky Fin+":         "in stock",
+  "Glow Dragon":      "in stock",
+  "Cone Fidget":      "in stock"
 };
 
 // ----- You don't need to change anything below this line -----
