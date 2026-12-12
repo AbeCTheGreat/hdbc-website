@@ -1,4 +1,4 @@
-// ===== HDBOC TRADING CARDS =====
+// ===== HDBC TRADING CARDS =====
 // One card for every character. You win them by playing the Paper Airplane Game.
 // cards.html shows your collection, and game.html says "New card!" when you win one.
 //

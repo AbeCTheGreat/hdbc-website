@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Which Plane Are You? - HDBOC Paper Products</title>
+  <title>Which Plane Are You? - HDBC Printers</title>
   <!-- The little picture on the browser tab -->
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
@@ -17,7 +17,7 @@
   <!-- TOP BAR -->
   <header>
     <!-- Our comic-strip logo. Clicking it goes back to the homepage. -->
-    <a class="logo" href="index.html"><img src="logo.png" alt="HDBOC"></a>
+    <a class="logo" href="index.html"><img src="logo.png" alt="HDBC Printers"></a>
     <nav>
       <a href="index.html">Home</a>
       <a href="index.html#products">Products</a>
@@ -32,7 +32,7 @@
   <!-- THE PLANE QUIZ -->
   <section>
     <a class="back" href="airplanes.html">&larr; Back to the planes</a>
-    <h2>✈️ Which HDBOC Plane Are You?</h2>
+    <h2>✈️ Which HDBC Plane Are You?</h2>
     <p class="peek-intro">Answer 5 questions to find your perfect paper airplane!</p>
 
     <!-- The script below puts the questions (and your answer) in here -->
@@ -42,7 +42,7 @@
   <!-- BOTTOM BAR -->
   <footer>
     <p class="footer-links"><a href="news.html">News</a> · <a href="faq.html">FAQ</a> · <a href="tips.html">Flying Tips</a> · <a href="comic-maker.html">Comic Maker</a></p>
-    &copy; 2026 HDBOC Paper Products
+    &copy; 2026 HDBC Printers
   </footer>
 
   <!-- JAVASCRIPT: the quiz -->
@@ -156,7 +156,7 @@
           '</div>' +
         '</div>';
       quiz.querySelector("h3").textContent = plane.name + "!";
-      quiz.querySelector(".char-role").textContent = "Only " + plane.price + " at HDBOC";
+      quiz.querySelector(".char-role").textContent = "Only " + plane.price + " at HDBC";
       quiz.querySelector(".result-text").textContent = plane.text;
       quiz.querySelector(".quiz-buttons .button").textContent = "✈️ Order a " + plane.name.replace("The ", "");
       quiz.querySelector(".quiz-again").addEventListener("click", start);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Comic Maker - HDBOC Paper Products</title>
+  <title>Comic Maker - HDBC Printers</title>
   <!-- The little picture on the browser tab -->
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
@@ -17,7 +17,7 @@
   <!-- TOP BAR -->
   <header>
     <!-- Our comic-strip logo. Clicking it goes back to the homepage. -->
-    <a class="logo" href="index.html"><img src="logo.png" alt="HDBOC"></a>
+    <a class="logo" href="index.html"><img src="logo.png" alt="HDBC Printers"></a>
     <nav>
       <a href="index.html">Home</a>
       <a href="index.html#products">Products</a>
@@ -33,7 +33,7 @@
   <section class="maker-section">
     <a class="back" href="characters.html">&larr; Back to the characters</a>
     <h2>🖍️ Comic Maker</h2>
-    <p class="peek-intro">Make your own HDBOC comic panel, or design a whole comic cover! Pick a background, add characters and speech bubbles, then drag them around.</p>
+    <p class="peek-intro">Make your own HDBC comic panel, or design a whole comic cover! Pick a background, add characters and speech bubbles, then drag them around.</p>
 
     <div class="maker">
       <!-- STEP 0: a comic panel or a comic cover? -->
@@ -101,7 +101,7 @@
   <!-- BOTTOM BAR -->
   <footer>
     <p class="footer-links"><a href="news.html">News</a> · <a href="faq.html">FAQ</a> · <a href="tips.html">Flying Tips</a> · <a href="comic-maker.html">Comic Maker</a></p>
-    &copy; 2026 HDBOC Paper Products
+    &copy; 2026 HDBC Printers
   </footer>
 
   <!-- JAVASCRIPT: the comic maker -->
@@ -308,13 +308,13 @@
         ctx.restore();
       }
       if (layout === "cover") drawCover();
-      // small HDBOC logo text in the corner
+      // small HDBC logo text in the corner
       ctx.save();
       ctx.font = "bold 16px 'Segoe UI', Arial, sans-serif";
       ctx.textAlign = "right";
       ctx.lineWidth = 4; ctx.strokeStyle = "#111"; ctx.fillStyle = "#f2c230";
-      ctx.strokeText("HDBOC Comics", W - 12, H - 12);
-      ctx.fillText("HDBOC Comics", W - 12, H - 12);
+      ctx.strokeText("HDBC Comics", W - 12, H - 12);
+      ctx.fillText("HDBC Comics", W - 12, H - 12);
       ctx.restore();
       // the thick black comic panel border
       ctx.lineWidth = 10;
@@ -460,7 +460,7 @@
       ctx.font = "bold 26px 'Segoe UI', Arial, sans-serif";
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      ctx.fillText("HDBOC COMICS", 20, 30);
+      ctx.fillText("HDBC COMICS", 20, 30);
       ctx.textAlign = "right";
       ctx.fillStyle = "#ffffff";
       ctx.fillText("#1", W - 20, 30);

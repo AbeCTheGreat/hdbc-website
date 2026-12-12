@@ -1,4 +1,4 @@
-// ===== HDBOC BADGES =====
+// ===== HDBC BADGES =====
 // All the badges you can earn in the Paper Airplane Game.
 // game.html gives them out, and badges.html shows them all.
 // To add a badge: add a line here, then give it out in game.html with earn("your-id").
