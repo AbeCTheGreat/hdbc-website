@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Comic Poll - HDBC Printers</title>
+  <title>Comic Poll - The Printers</title>
   <!-- The little picture on the browser tab -->
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
@@ -17,7 +17,7 @@
   <!-- TOP BAR -->
   <header>
     <!-- Our comic-strip logo. Clicking it goes back to the homepage. -->
-    <a class="logo" href="index.html"><img src="logo.png" alt="HDBC Printers"></a>
+    <a class="logo" href="index.html"><img src="logo.png" alt="The Printers"></a>
     <nav>
       <a href="index.html">Home</a>
       <a href="index.html#products">Products</a>
@@ -29,7 +29,7 @@
     </nav>
   </header>
 
-  <!-- COMIC POLL: vote on what the next HDBC comic should be about -->
+  <!-- COMIC POLL: vote on what our next comic should be about -->
   <section>
     <h2>🗳️ Comic Poll</h2>
     <p class="peek-intro" id="poll-question"></p>
@@ -37,7 +37,7 @@
     <!-- The script below fills in the choices -->
     <div class="poll" id="poll" role="radiogroup" aria-labelledby="poll-question"></div>
     <p class="poll-thanks" id="poll-thanks" aria-live="polite"></p>
-    <p class="poll-note">Your vote is saved on this computer. Want HDBC to hear it? Tell us when you
+    <p class="poll-note">Your vote is saved on this computer. Want The Printers to hear it? Tell us when you
        <a href="order.html">order</a>! A new poll comes out every week. 📅</p>
   </section>
 
@@ -45,7 +45,7 @@
   <!-- BOTTOM BAR -->
   <footer>
     <p class="footer-links"><a href="news.html">News</a> · <a href="faq.html">FAQ</a> · <a href="tips.html">Flying Tips</a> · <a href="arcade.html">Arcade</a> · <a href="comic-maker.html">Comic Maker</a></p>
-    &copy; 2026 HDBC Printers
+    &copy; 2026 The Printers
   </footer>
 
   <script>
@@ -54,7 +54,7 @@
     // Give each poll a new "week" so everyone can vote again.
     const POLL = {
       week: "2026-11-29",
-      question: "What should the NEXT HDBC comic be about?",
+      question: "What should our NEXT comic be about?",
       choices: [
         { id: "antis3",   icon: "🦗", text: "Praying Antis 3", about: "Baron Von Bolt said he'd be back..." },
         { id: "pooant",   icon: "💩", text: "Pooant's own comic", about: "The smelliest hero gets his own story!" },
