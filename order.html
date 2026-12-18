@@ -112,20 +112,29 @@
             <td><input class="qty" id="qty-skyfinplus" type="number" min="0" max="20" value="0" aria-label="How many Sky Fin+"
                  data-price="1.1" data-option="Sky Fin+ (paper airplane) - $1.10" data-name="Sky Fin+"></td></tr>
         <!-- 3D PRINTS -->
-        <tr class="combo-row"><td><strong>3D Combo: dragon + cone fidget</strong> <span class="save">Save $2!</span></td><td>$10</td>
+        <tr class="combo-row"><td><strong>3D Combo: all 5 3D prints</strong> <span class="save">Save $4!</span></td><td>$20</td>
             <td><input class="qty" id="qty-3dcombo" type="number" min="0" max="20" value="0" aria-label="How many 3D Combos"
-                 data-price="10" data-option="3D Combo: dragon + cone fidget - $10" data-name="3D Combo"></td></tr>
-        <tr><td>Glow-in-the-Dark Dragon (3D print) <span class="new-tag">NEW!</span></td><td>$8</td>
+                 data-price="20" data-option="3D Combo: all 5 3D prints - $20" data-name="3D Combo"></td></tr>
+        <tr><td>Glow-in-the-Dark Dragon (3D print)</td><td>$5</td>
             <td><input class="qty" id="qty-dragon" type="number" min="0" max="20" value="0" aria-label="How many Glow-in-the-Dark Dragons"
-                 data-price="8" data-option="Glow-in-the-Dark Dragon (3D print) - $8" data-name="Glow Dragon"></td></tr>
-        <tr><td>Cone Fidget (3D print) <span class="new-tag">NEW!</span></td><td>$4</td>
+                 data-price="5" data-option="Glow-in-the-Dark Dragon (3D print) - $5" data-name="Glow Dragon"></td></tr>
+        <tr><td>Cone Fidget (3D print)</td><td>$5</td>
             <td><input class="qty" id="qty-cone" type="number" min="0" max="20" value="0" aria-label="How many Cone Fidgets"
-                 data-price="4" data-option="Cone Fidget (3D print) - $4" data-name="Cone Fidget"></td></tr>
+                 data-price="5" data-option="Cone Fidget (3D print) - $5" data-name="Cone Fidget"></td></tr>
+        <tr><td>Dragon (3D print, doesn't glow) <span class="new-tag">NEW!</span></td><td>$4</td>
+            <td><input class="qty" id="qty-plaindragon" type="number" min="0" max="20" value="0" aria-label="How many Dragons"
+                 data-price="4" data-option="Dragon (3D print) - $4" data-name="Dragon"></td></tr>
+        <tr><td>Infinity Cube (3D print) <span class="new-tag">NEW!</span></td><td>$5</td>
+            <td><input class="qty" id="qty-cube" type="number" min="0" max="20" value="0" aria-label="How many Infinity Cubes"
+                 data-price="5" data-option="Infinity Cube (3D print) - $5" data-name="Infinity Cube"></td></tr>
+        <tr><td>Orbiter (3D print) <span class="new-tag">NEW!</span></td><td>$5</td>
+            <td><input class="qty" id="qty-orbiter" type="number" min="0" max="20" value="0" aria-label="How many Orbiters"
+                 data-price="5" data-option="Orbiter (3D print) - $5" data-name="Orbiter"></td></tr>
         <tr id="delivery-row" hidden><td>🚚 Delivery</td><td>$1</td><td></td></tr>
         <tr class="total-row"><td colspan="2">Total</td><td id="total">$0.00</td></tr>
       </table>
       <!-- Shows up if someone picks all 5 comics one by one -->
-      <p class="combo-hint" id="combo-3d-hint" hidden>💡 You picked a dragon AND a cone fidget! Get the <strong>3D Combo</strong> instead and save $2.</p>
+      <p class="combo-hint" id="combo-3d-hint" hidden>💡 You picked all 5 3D prints! Get the <strong>3D Combo</strong> instead and save $4.</p>
       <p class="combo-hint" id="combo-hint" hidden>💡 You picked all 5 comics! Get the <strong>Comic Combo</strong> instead and save $2.</p>
 
       <!-- PICKUP DATE: a calendar. The script below blocks weekends and past days. -->
@@ -230,7 +239,9 @@
       });
       document.getElementById("combo-hint").hidden = !eachComic;
       // Same idea for the 3D prints
-      document.getElementById("combo-3d-hint").hidden = !(Number(document.getElementById("qty-dragon").value) > 0 && Number(document.getElementById("qty-cone").value) > 0);
+      document.getElementById("combo-3d-hint").hidden = !["qty-dragon", "qty-cone", "qty-plaindragon", "qty-cube", "qty-orbiter"].every(function (id) {
+        return Number(document.getElementById(id).value) > 0;
+      });
 
       // Delivery costs $1 extra (only if they picked something)
       const getIt = document.querySelector("input[name=get-it]:checked");
